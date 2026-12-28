@@ -130,6 +130,7 @@ function startDailyGame() {
   state.mistakes     = 0;
   state.activeTab    = 0;
   state.diffIdx      = 0;
+  state.superBonus   = 0;
   state.lastCardTimer = null;
 
   const allIdx = shuffle([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]);
@@ -148,12 +149,14 @@ function startDailyGame() {
 
 function startDailyInterval() {
   function getDailyMs() {
-    if (state.score >= 200) return 3000;
-    if (state.score >= 100) return 4000;
-    return 5000;
+    if (state.score >= 300) return 2000; // Fast
+    if (state.score >= 200) return 3000; // Sharp
+    if (state.score >= 100) return 4000; // Cool
+    return 5000;                         // Slow
   }
   function updatePhaseUI() {
     const phases = [
+      { min:300, icon:"🐎", label:"Fast"  },
       { min:200, icon:"🐟", label:"Sharp" },
       { min:100, icon:"🐢", label:"Cool"  },
       { min:0,   icon:"🐌", label:"Slow"  },
@@ -401,7 +404,8 @@ async function saveDuelScore(score, wordList) {
   // Calcul du détail du score
   const { len, fig, figLabel } = calcBonus(state.wordList);
   const base  = state.wordList.reduce((s, w) => s + w.length, 0);
-  const detail = { base, bonusLength: len, bonusFigure: fig, figureLabel: figLabel || null };
+  const detail = { base, bonusLength: len, bonusFigure: fig, figureLabel: figLabel || null,
+                   superBonus: (state.superBonus || 0) * SUPER_BONUS };
 
   const update = isHost ? {
     player1_score:        score,
@@ -459,6 +463,7 @@ async function showDuelResult() {
         <div class="duel-detail-row"><span>Lettres</span><span>${d.base||0} pts</span></div>
         <div class="duel-detail-row"><span>Bonus longueur</span><span>+${d.bonusLength||0} pts</span></div>
         ${d.bonusFigure ? `<div class="duel-detail-row"><span>${d.figureLabel||"Figure"}</span><span>+${d.bonusFigure} pts</span></div>` : ""}
+        ${d.superBonus ? `<div class="duel-detail-row"><span>Super bonus</span><span>+${d.superBonus} pts</span></div>` : ""}
       </div>
       <div class="duel-col-words">
         <div class="duel-words-title">${(words||[]).length} mot${(words||[]).length>1?"s":""}</div>
@@ -586,8 +591,10 @@ const DIFFICULTY = [
   { label:"Cool",   icon:"🐢",    ms:4000 },
   { label:"Sharp",  icon:"🐟",    ms:3000 },
   { label:"Fast",   icon:"🐎",    ms:2000 },
-  { label:"Insane", icon:"🐦‍🔥", ms:1000 },
 ];
+
+// Super bonus : grille vidée de toutes ses lettres en cours de partie
+const SUPER_BONUS = 100;
 
 const TAB_LABELS = ["5 L","6 L","7 L","8 L","9 L","10+ L"];
 

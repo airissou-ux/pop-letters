@@ -139,7 +139,8 @@ function renderGameOver(reason) {
   const wordList = state.wordList;
   const {len, fig, figLabel, qf, q, qa} = calcBonus(wordList);
   const base = wordList.reduce((s,w) => s+w.length, 0);
-  const total = base + len + fig;
+  const sb100 = (state.superBonus || 0) * SUPER_BONUS;
+  const total = base + len + fig + sb100;
   state.score = total; // synchroniser state.score avec le total affiché
   document.getElementById("go-title").textContent = reason==="mistakes" ? "3 FAUTES !" : "GRILLE PLEINE";
   document.getElementById("go-score").textContent = total;
@@ -183,6 +184,7 @@ function renderGameOver(reason) {
     ${qf>0 ? `<div class="go-row"><span>Quinte Flush ×${qf}</span><span class="go-val">+${qf*75} pts</span></div>` : ""}
     ${q>0  ? `<div class="go-row"><span>Quinte ×${q}</span><span class="go-val">+${q*50} pts</span></div>` : ""}
     ${qa>0 ? `<div class="go-row"><span>Quarte ×${qa}</span><span class="go-val">+${qa*25} pts</span></div>` : ""}
+    ${sb100>0 ? `<div class="go-row"><span>Super bonus ×${state.superBonus}</span><span class="go-val">+${sb100} pts</span></div>` : ""}
     <div class="go-row" style="border-bottom:none;border-top:1px solid var(--border);padding-top:8px;margin-top:4px">
       <span style="font-weight:700;color:var(--text)">TOTAL</span>
       <span class="go-val" style="font-size:18px">${total} pts</span>

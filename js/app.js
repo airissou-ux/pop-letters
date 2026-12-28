@@ -147,6 +147,7 @@ function startGame() {
   state.score         = 0;
   state.mistakes      = 0;
   state.activeTab     = 0;
+  state.superBonus    = 0;
   state.lastCardTimer = null;
 
   const allIdx = shuffle([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]);
@@ -162,15 +163,17 @@ function startGame() {
   setTimeout(() => { first5.forEach(i => flipCard(i)); }, 50);
 
   // Mode POP du jour : vitesse progressive selon le score
-  // Phase 1 : 0-99 pts → 🌙 Moon (5s), Phase 2 : 100-199 pts → ⭐ Star (4s), Phase 3 : 200+ pts → ☄️ Comet (3s)
+  // 0-99 pts → Slow (5s), 100-199 → Cool (4s), 200-299 → Sharp (3s), 300+ → Fast (2s)
   function getDailyMs() {
     if (!isDailyMode) return DIFFICULTY[state.diffIdx].ms;
+    if (state.score >= 300) return 2000; // Fast
     if (state.score >= 200) return 3000; // Sharp
     if (state.score >= 100) return 4000; // Cool
     return 5000; // Slow
   }
   function getDailyPhaseIcon() {
     if (!isDailyMode) return null;
+    if (state.score >= 300) return { icon:"🐎", label:"Fast" };
     if (state.score >= 200) return { icon:"🐟", label:"Sharp" };
     if (state.score >= 100) return { icon:"🐢", label:"Cool" };
     return { icon:"🐌", label:"Slow" };
@@ -338,15 +341,30 @@ function handleValidate() {
 
   const pb = calcBonus(prevList);
   const nb = calcBonus(state.wordList);
+  let badge = null;
   if (nb.fig > pb.fig && nb.figLabel) {
     state.score += (nb.fig - pb.fig);
-    showBonusBadge(nb.figLabel);
+    badge = nb.figLabel;
   }
 
   const l = word.length;
   state.activeTab = l>=10?5 : l>=9?4 : l>=8?3 : l>=7?2 : l>=6?1 : 0;
 
   ids.forEach(id => { state.grid[id].gone = true; state.grid[id].selected = false; state.grid[id].valid = false; });
+
+  // Super bonus : plus aucune lettre visible dans la grille après ce mot
+  let superHit = false;
+  if (state.grid.every(c => !c.revealed || c.gone)) {
+    superHit = true;
+    state.superBonus = (state.superBonus || 0) + 1;
+    state.score += SUPER_BONUS;
+  }
+  if (badge) showBonusBadge(badge);
+  if (superHit) {
+    const superText = `SUPER BONUS\n+${SUPER_BONUS}`;
+    if (badge) setTimeout(() => showBonusBadge(superText), 1300);
+    else showBonusBadge(superText);
+  }
   state.selection = [];
   // Mot validé — annuler le timer de fin si on était sur la dernière carte
   if (state.lastCardTimer) {

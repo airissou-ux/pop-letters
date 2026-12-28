@@ -177,7 +177,7 @@ async function renderProfileModal() {
   const hl=document.getElementById("history-list");
   if (!games||!games.length) { hl.innerHTML='<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Aucune partie</div>'; return; }
   hl.innerHTML=games.slice(0,20).map((g,i)=>{
-    const legacyIcons={"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫"};
+    const legacyIcons={"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫","Insane":"🐦‍🔥"};
     const icon=DIFFICULTY.find(d=>d.label===g.level)?.icon||legacyIcons[g.level]||"🎮";
     const date=new Date(g.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
     gameDetailStore["game_"+i]=g;
@@ -252,7 +252,7 @@ function openGameDetail(key) {
   if (!g) { showToast("Détail non disponible"); return; }
   const d = new Date(g.created_at);
   const date = d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-  const legacyIcons = {"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫"};
+  const legacyIcons = {"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫","Insane":"🐦‍🔥"};
   const icon = DIFFICULTY.find(d=>d.label===g.level)?.icon || legacyIcons[g.level] || "🎮";
   const words = g.words || [];
   const modeTag = g.is_daily ? "⭐ POP du jour" : g.level || "";
