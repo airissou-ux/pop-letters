@@ -87,10 +87,12 @@ function calcBonus(wordList) {
 
   const fig = qf*75 + q*50 + qa*25;
 
+  // Espace insécable avant « ! » ; le multiplicateur passe sur une seconde ligne
+  const lbl = (name, n) => n > 1 ? `${name}\u00A0!\n×${n}` : `${name}\u00A0!`;
   let figLabel = null;
-  if (qf > 0) figLabel = qf > 1 ? `${qf}× QUINTE FLUSH !` : "QUINTE FLUSH !";
-  else if (q > 0) figLabel = q > 1 ? `${q}× QUINTE !` : "QUINTE !";
-  else if (qa > 0) figLabel = qa > 1 ? `${qa}× QUARTE !` : "QUARTE !";
+  if (qf > 0) figLabel = lbl("QUINTE FLUSH", qf);
+  else if (q > 0) figLabel = lbl("QUINTE", q);
+  else if (qa > 0) figLabel = lbl("QUARTE", qa);
 
   return {len, fig, figLabel, qf, q, qa};
 }
