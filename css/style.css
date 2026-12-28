@@ -356,7 +356,8 @@ body{display:flex;flex-direction:column;align-items:center;}
   background:linear-gradient(135deg,var(--coral),var(--amber),var(--lime));
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;
   filter:drop-shadow(0 0 30px rgba(255,183,3,.6));
-  pointer-events:none;z-index:100;animation:badgePop 1.5s ease forwards;}
+  pointer-events:none;z-index:100;animation:badgePop 1.5s ease forwards;
+  white-space:pre-line;text-align:center;line-height:1.05;width:max-content;max-width:94vw;}
 @keyframes badgePop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5);}40%{opacity:1;transform:translate(-50%,-50%) scale(1.1);}70%{opacity:1;transform:translate(-50%,-50%) scale(1);}100%{opacity:0;transform:translate(-50%,-50%) scale(.95);}}
 
 /* ── TUTORIEL ── */
