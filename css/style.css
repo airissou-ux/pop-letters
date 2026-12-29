@@ -600,6 +600,27 @@ body{display:flex;flex-direction:column;align-items:center;}
   font-family:var(--font-letter);font-size:12px;font-weight:800;padding:3px 9px;
   color:var(--sky);text-transform:uppercase;}
 
+/* Statistiques enrichies */
+button.stat-card{font:inherit;color:inherit;width:100%;}
+.stat-link{cursor:pointer;border-color:rgba(0,180,216,.35);}
+.stat-more{font-size:9px;color:var(--dim);margin-top:4px;}
+.stat-wide{grid-column:1/-1;}
+.stat-val.stat-word{font-size:22px;letter-spacing:.06em;text-transform:uppercase;overflow-wrap:anywhere;}
+
+/* Modal mots trouvés */
+#modal-words .modal-sheet{max-height:85vh;}
+.wf-summary{font-size:12px;color:var(--dim);margin:-8px 0 14px;letter-spacing:.04em;}
+.wf-tabs{margin-bottom:8px;}
+.wf-tabs .word-tab{background:none;border:none;border-bottom:2px solid transparent;color:var(--dim);font-family:inherit;cursor:pointer;}
+.wf-tabs .word-tab.active{color:var(--sky);border-bottom-color:var(--sky);}
+.wf-head{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--dim);font-weight:700;padding:6px 4px;}
+.wf-row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--border);}
+.wf-rank{width:24px;text-align:right;font-size:12px;font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums;}
+.wf-word{flex:1;font-family:var(--font-letter);font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;}
+.wf-count{font-family:var(--font-title);font-weight:900;font-size:15px;color:var(--amber);font-variant-numeric:tabular-nums;}
+.wf-more{text-align:center;font-size:12px;color:var(--dim);padding:12px 0 0;}
+
 /* Indicateur duel actif */
 .duel-indicator{position:absolute;top:-3px;right:-3px;width:10px;height:10px;
   border-radius:50%;background:var(--lime);border:2px solid var(--bg);display:none;}
