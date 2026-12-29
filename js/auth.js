@@ -162,21 +162,34 @@ async function renderProfileModal() {
     editEmojiSelected=userProfile?.emoji||"🎯";
   }
 
-  // Stats
-  const {data:games} = await sb.from("games").select("*").eq("user_id",currentUser.id).order("score",{ascending:false}).limit(50);
-  const total=games?.length||0, best=games?Math.max(0,...games.map(g=>g.score)):0;
-  const avg=total?Math.round(games.reduce((s,g)=>s+g.score,0)/total):0;
-  const words=games?games.reduce((s,g)=>s+(g.word_count||0),0):0;
-  document.getElementById("stats-grid").innerHTML=`
-    <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-lbl">Parties</div></div>
-    <div class="stat-card"><div class="stat-val">${best}</div><div class="stat-lbl">Meilleur score</div></div>
-    <div class="stat-card"><div class="stat-val">${avg}</div><div class="stat-lbl">Score moyen</div></div>
-    <div class="stat-card"><div class="stat-val">${words}</div><div class="stat-lbl">Mots trouvés</div></div>`;
-
-  // Historique
+  // Stats : toutes les parties, lues par pages
+  const sg=document.getElementById("stats-grid");
   const hl=document.getElementById("history-list");
-  if (!games||!games.length) { hl.innerHTML='<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Aucune partie</div>'; return; }
-  hl.innerHTML=games.slice(0,20).map((g,i)=>{
+  sg.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--dim);font-size:13px;padding:16px;">Chargement des statistiques…</div>';
+  hl.innerHTML="";
+  let all;
+  try { all = await fetchAllGames(); }
+  catch(e) { sg.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--dim);font-size:13px;padding:16px;">Statistiques indisponibles pour le moment.</div>'; return; }
+  const st = computeStats(all);
+  profileWordStats = st;
+  const fmt = n => n.toLocaleString("fr-FR");
+  sg.innerHTML=`
+    <div class="stat-card"><div class="stat-val">${fmt(st.total)}</div><div class="stat-lbl">Parties</div></div>
+    <div class="stat-card"><div class="stat-val">${fmt(st.best)}</div><div class="stat-lbl">Meilleur score</div></div>
+    <div class="stat-card"><div class="stat-val">${fmt(st.avg)}</div><div class="stat-lbl">Score moyen</div></div>
+    <button class="stat-card stat-link" onclick="openWordsModal()"><div class="stat-val">${fmt(st.words)}</div><div class="stat-lbl">Mots trouvés</div><div class="stat-more">voir →</div></button>
+    <div class="stat-card"><div class="stat-val">${fmt(st.distinct)}</div><div class="stat-lbl">Mots différents</div></div>
+    <div class="stat-card"><div class="stat-val">${st.avgWords.toLocaleString("fr-FR",{maximumFractionDigits:1})}</div><div class="stat-lbl">Mots par partie</div></div>
+    <div class="stat-card stat-wide"><div class="stat-val stat-word" style="font-size:${st.longest.length>16?14:st.longest.length>12?17:22}px">${st.longest||"—"}</div><div class="stat-lbl">Mot le plus long${st.longest?` · ${st.longest.length} lettres`:""}</div></div>
+    <div class="stat-card"><div class="stat-val">${fmt(st.days)}</div><div class="stat-lbl">Jours de jeu</div></div>
+    <div class="stat-card"><div class="stat-val">${fmt(st.streak)}</div><div class="stat-lbl">Record de jours d'affilée</div></div>
+    <div class="stat-card"><div class="stat-val">${fmt(st.dailyCount)}</div><div class="stat-lbl">POP du jour joués</div></div>
+    <div class="stat-card"><div class="stat-val">${fmt(st.dailyBest)}</div><div class="stat-lbl">Meilleur POP du jour</div></div>`;
+
+  // Historique : les 20 meilleures parties
+  const games = all.slice().sort((a,b)=>b.score-a.score).slice(0,20);
+  if (!games.length) { hl.innerHTML='<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Aucune partie</div>'; return; }
+  hl.innerHTML=games.map((g,i)=>{
     const legacyIcons={"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫","Insane":"🐦‍🔥"};
     const icon=DIFFICULTY.find(d=>d.label===g.level)?.icon||legacyIcons[g.level]||"🎮";
     const date=new Date(g.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
@@ -188,6 +201,103 @@ async function renderProfileModal() {
       <div class="history-date">${date}</div><div style="font-size:9px;color:var(--dim);margin-top:2px;">voir →</div></div>
     </div>`;
   }).join("");
+}
+
+// ── STATISTIQUES ──
+let profileWordStats = null;
+let wordsTab = 0;
+
+// Lit toutes les parties du joueur, par pages (le serveur en renvoie un nombre limité par requête)
+async function fetchAllGames() {
+  const all = [], PAGE = 1000;
+  // On repart toujours du nombre de lignes déjà reçues, et on s'arrête sur une page vide :
+  // ça marche quelle que soit la limite du serveur.
+  while (all.length < 200000) {
+    const from = all.length;
+    const { data, error } = await sb.from("games")
+      .select("score,word_count,words,level,is_daily,created_at")
+      .eq("user_id", currentUser.id)
+      .order("created_at", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    if (!data || !data.length) break;
+    all.push(...data);
+  }
+  return all;
+}
+
+function computeStats(all) {
+  const total = all.length;
+  const best = total ? Math.max(...all.map(g => g.score || 0)) : 0;
+  const avg = total ? Math.round(all.reduce((s, g) => s + (g.score || 0), 0) / total) : 0;
+  const words = all.reduce((s, g) => s + (g.word_count || 0), 0);
+  const freq = new Map();
+  let longest = "";
+  all.forEach(g => (g.words || []).forEach(w => {
+    const m = String(w).toUpperCase();
+    freq.set(m, (freq.get(m) || 0) + 1);
+    if (m.length > longest.length) longest = m;
+  }));
+  // Jours de jeu (heure locale) et record de jours consécutifs
+  const dayKeys = [...new Set(all.map(g => new Date(g.created_at).toLocaleDateString("sv-SE")))].sort();
+  let streak = 0, run = 0, prev = null;
+  dayKeys.forEach(k => {
+    const t = Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
+    run = (prev !== null && t - prev === 86400000) ? run + 1 : 1;
+    if (run > streak) streak = run;
+    prev = t;
+  });
+  const daily = all.filter(g => g.is_daily);
+  return {
+    total, best, avg, words, freq, longest,
+    distinct: freq.size,
+    avgWords: total ? words / total : 0,
+    days: dayKeys.length, streak,
+    dailyCount: daily.length,
+    dailyBest: daily.length ? Math.max(...daily.map(g => g.score || 0)) : 0,
+  };
+}
+
+const WORD_TABS = [
+  { label: "Tous", test: () => true },
+  { label: "5 L",  test: w => w.length === 5 },
+  { label: "6 L",  test: w => w.length === 6 },
+  { label: "7 L",  test: w => w.length === 7 },
+  { label: "8 L",  test: w => w.length === 8 },
+  { label: "9 L",  test: w => w.length === 9 },
+  { label: "10+",  test: w => w.length >= 10 },
+];
+const WORDS_SHOWN = 50;
+
+function openWordsModal() {
+  if (!profileWordStats) return;
+  wordsTab = 0;
+  renderWordsModal();
+  closeModal("modal-profile");
+  document.getElementById("modal-words").classList.remove("hidden");
+}
+function setWordsTab(i) { wordsTab = i; renderWordsModal(); }
+function closeWordsModal() { closeModal("modal-words"); openModal("modal-profile"); }
+
+function renderWordsModal() {
+  const st = profileWordStats;
+  const entries = [...st.freq.entries()];
+  const tabs = WORD_TABS.map((t, i) => {
+    const n = entries.filter(([w]) => t.test(w)).length;
+    return `<button class="word-tab${i === wordsTab ? " active" : ""}" onclick="setWordsTab(${i})">${t.label}${n ? `<span class="tab-count">${n.toLocaleString("fr-FR")}</span>` : ""}</button>`;
+  }).join("");
+  const list = entries.filter(([w]) => WORD_TABS[wordsTab].test(w))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
+  const rows = list.slice(0, WORDS_SHOWN).map(([w, n], i) =>
+    `<div class="wf-row"><span class="wf-rank">${i + 1}</span><span class="wf-word">${w}</span><span class="wf-count">×${n}</span></div>`).join("");
+  const rest = list.length - WORDS_SHOWN;
+  document.getElementById("words-content").innerHTML = `
+    <div class="modal-title">Tes mots</div>
+    <div class="wf-summary">${st.words.toLocaleString("fr-FR")} mots trouvés · ${st.distinct.toLocaleString("fr-FR")} mots différents</div>
+    <div class="word-tabs wf-tabs">${tabs}</div>
+    <div class="wf-head"><span>Les plus fréquents</span><span>Fois</span></div>
+    ${rows || '<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Aucun mot de cette longueur</div>'}
+    ${rest > 0 ? `<div class="wf-more">et ${rest.toLocaleString("fr-FR")} autre${rest > 1 ? "s" : ""}</div>` : ""}`;
 }
 
 function toggleEditBox(id) {
