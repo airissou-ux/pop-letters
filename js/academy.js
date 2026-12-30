@@ -278,7 +278,40 @@ const ACA_CHAPTERS = [
         html: `Tous ces mots, et <strong>tous les mots de 5 lettres</strong> du jeu contenant une lettre rare, t'attendent dans le <strong>Lexique des grosses lettres</strong>.<br><br>Tu le retrouveras à tout moment dans le menu <strong>•••</strong> et dans le sommaire de l'Académie.` },
     ],
   },
-  { id: 5, icon: "🤝", title: "Les bonnes associations", sub: "Le H, les lettres jumelles", soon: true },
+  {
+    id: 5, icon: "🤝", title: "Les bonnes associations", sub: "Le H, les lettres jumelles",
+    steps: [
+      { t: "fiche", icon: "🤝", title: "Les bonnes associations",
+        html: `Certaines lettres se placent mal toutes seules, mais deviennent faciles dès qu'elles trouvent leur <strong>partenaire</strong>.<br><br>Apprends à repérer ces duos : ils te sortiront de bien des situations.` },
+
+      { t: "fiche", tile: "H", title: "Le H",
+        html: `Seul, le H se place dans quelques mots :${acaWords("HIBOU(X) HONTE(S) HALTE(S) HALLE(S) HUTTE(S)")}<div class="aca-note">Mais son meilleur allié, c'est le <strong>C</strong> : avec <strong>CH</strong>, les mots se comptent par milliers, où que le duo se trouve dans le mot.</div>${acaWords("CHIEN CHOSE CHAUD ROCHE BOUCHE MARCHE")}` },
+      { t: "ex", grid: "...U.HN......O..ECIR",
+        phases: [ { task: `Associe le <b>H</b> au <b>C</b> : un fidèle compagnon à quatre pattes.`, valid: "CHIEN" } ],
+        ok: `<b>CHIEN</b> : le duo CH a encore frappé !` },
+
+      { t: "fiche", icon: "🐴", title: "Deux H d'un coup",
+        html: `Deux H sur la grille ? Pense à <strong>HIHAN</strong>, le cri de l'âne, qui les place d'un seul coup.<br><br>D'autres mots en contiennent deux :${acaWords("HACHE(S) HUCHE(S) HOCHER")}` },
+      { t: "ex", grid: ".I.HH..TN....A..E..C",
+        phases: [ { task: `Deux <b>H</b> sur la grille : place-les d'un coup avec le cri de l'âne.`, valid: "HIHAN" } ],
+        ok: `<b>HIHAN</b> : deux H envolés, la grille respire.` },
+
+      { t: "fiche", icon: "👯", title: "Les lettres jumelles",
+        html: `Les lettres <strong>F, L, M, N, R, S et T</strong> vont souvent par deux dans les mots français. Un exemple pour chacune :${acaWords("GRIFFE(S) VILLE(S) POMME(S) BONNE(S) TERRE(S) CAISSE(S) LETTRE(S)")}<div class="aca-note">Si l'une d'elles arrive seule, pas de panique : elle peut <strong>attendre sa jumelle</strong>.</div>` },
+      { t: "ex", grid: ".....R.E.R..SU..OET.",
+        phases: [ { task: `Repère la paire de <b>R</b> : notre planète.`, valid: "TERRE" } ],
+        ok: `<b>TERRE</b> : la paire de R a trouvé sa place.` },
+      { t: "ex", grid: "T..E.....AN.L...ER.I",
+        phases: [
+          { task: `Un seul <b>T</b> sur la grille : garde-le, sa jumelle n'est peut-être pas loin. Fais venir les lettres suivantes.`, feed: ["O", "T"] },
+          { task: `Le second <b>T</b> est là ! Écris le mot de 6 lettres qu'on glisse dans une enveloppe.`, valid: "LETTRE" },
+        ],
+        ok: `<b>LETTRE</b> : tu as su attendre la jumelle du T.` },
+
+      { t: "fiche", icon: "📝", title: "À retenir",
+        html: `Le <strong>H</strong> aime le <strong>C</strong>. Deux H ? Pense à <strong>HIHAN</strong> ou à <strong>HACHE</strong>.<br><br>Une lettre seule parmi F, L, M, N, R, S et T peut attendre sa jumelle… mais pas trop longtemps : la grille se remplit vite !` },
+    ],
+  },
   { id: 6, icon: "🎯", title: "Partie accompagnée", sub: "Le jeu en vrai, avec un coach", soon: true },
 ];
 
