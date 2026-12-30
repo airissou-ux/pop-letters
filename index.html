@@ -47,11 +47,11 @@
   </div>
   <div class="splash-tag">BRAIN GAME</div>
   <div class="diff-list" id="diff-list"></div>
-  <button class="start-btn" id="start-btn">START 🚀</button>
+  <button class="start-btn" id="start-btn">JOUER 🚀</button>
   <button class="tuto-link-splash" id="btn-help-splash">? Règles du jeu</button>
   <div class="bottom-nav" style="margin-top:20px;position:relative;z-index:1;background:transparent;border-top:none;">
     <button class="nav-btn active"><span class="nav-icon">🎮</span><span class="nav-lbl">Jouer</span></button>
-    <button class="nav-btn" onclick="openDailyModal()"><span class="nav-icon">⭐</span><span class="nav-lbl">Du jour</span></button>
+    <button class="nav-btn" onclick="openDailyModal()"><span class="nav-icon nav-pop"><span class="pop-mini"><i>P</i><i>O</i><i>P</i></span></span><span class="nav-lbl">du jour</span></button>
     <button class="nav-btn" onclick="openDuelModal()" style="position:relative;"><span class="nav-icon">⚔️</span><span class="nav-lbl">Duel</span><span class="nav-badge" data-badge="duel"></span></button>
     <button class="nav-btn" onclick="openFriendsModal()" style="position:relative;"><span class="nav-icon">👥</span><span class="nav-lbl">Amis</span><span class="nav-badge" data-badge="friends"></span></button>
     <button class="nav-btn" onclick="openMoreMenu()" style="position:relative;"><span class="nav-icon nav-more-icon">•••</span><span class="nav-lbl">Plus</span><span class="nav-badge" data-badge="more"></span></button>
@@ -97,7 +97,7 @@
   </div>
   <div class="bottom-nav">
     <button class="nav-btn active" id="nav-play" onclick="navTo('play')"><span class="nav-icon">🎮</span><span class="nav-lbl">Jouer</span></button>
-    <button class="nav-btn" onclick="openDailyModal()"><span class="nav-icon">⭐</span><span class="nav-lbl">Du jour</span></button>
+    <button class="nav-btn" onclick="openDailyModal()"><span class="nav-icon nav-pop"><span class="pop-mini"><i>P</i><i>O</i><i>P</i></span></span><span class="nav-lbl">du jour</span></button>
     <button class="nav-btn" onclick="openDuelModal()" style="position:relative;"><span class="nav-icon">⚔️</span><span class="nav-lbl">Duel</span><span class="nav-badge" data-badge="duel"></span><span class="duel-indicator" id="duel-indicator"></span></button>
     <button class="nav-btn" onclick="openFriendsModal()" style="position:relative;"><span class="nav-icon">👥</span><span class="nav-lbl">Amis</span><span class="nav-badge" data-badge="friends"></span></button>
     <button class="nav-btn" onclick="openMoreMenu()" style="position:relative;"><span class="nav-icon nav-more-icon">•••</span><span class="nav-lbl">Plus</span><span class="nav-badge" data-badge="more"></span></button>
@@ -120,7 +120,7 @@
   <button class="btn-back" id="btn-back">← Changer de niveau</button>
   <div class="bottom-nav" style="margin-top:16px;">
     <button class="nav-btn" id="nav-play-go" onclick="isDailyMode=false;isDuelMode=false;startGame()"><span class="nav-icon">🎮</span><span class="nav-lbl">Rejouer</span></button>
-    <button class="nav-btn" onclick="openDailyModal()"><span class="nav-icon">⭐</span><span class="nav-lbl">Du jour</span></button>
+    <button class="nav-btn" onclick="openDailyModal()"><span class="nav-icon nav-pop"><span class="pop-mini"><i>P</i><i>O</i><i>P</i></span></span><span class="nav-lbl">du jour</span></button>
     <button class="nav-btn" onclick="openDuelModal()" style="position:relative;"><span class="nav-icon">⚔️</span><span class="nav-lbl">Duel</span><span class="nav-badge" data-badge="duel"></span></button>
     <button class="nav-btn" onclick="openFriendsModal()" style="position:relative;"><span class="nav-icon">👥</span><span class="nav-lbl">Amis</span><span class="nav-badge" data-badge="friends"></span></button>
     <button class="nav-btn" onclick="openMoreMenu()" style="position:relative;"><span class="nav-icon nav-more-icon">•••</span><span class="nav-lbl">Plus</span><span class="nav-badge" data-badge="more"></span></button>
@@ -160,10 +160,10 @@
       <div class="tuto-icon">🐌</div>
       <div class="tuto-title">Choisis ton niveau</div>
       <div class="tuto-text">
-        🐌 <strong>Slow</strong> — 1 carte / 5s<br>
-        🐢 <strong>Cool</strong> — 1 carte / 4s<br>
-        🐟 <strong>Sharp</strong> — 1 carte / 3s<br>
-        🐎 <strong>Fast</strong> — 1 carte / 2s<br><br>
+        🐌 <strong>Prudent</strong> — 1 carte / 5s<br>
+        🐢 <strong>Tranquille</strong> — 1 carte / 4s<br>
+        🐟 <strong>Vif</strong> — 1 carte / 3s<br>
+        🐎 <strong>Rapide</strong> — 1 carte / 2s<br><br>
         Dictionnaire maison, fondé sur les lexiques ouverts Morphalou (ATILF-CNRS) et Grammalecte.
       </div>
     </div>
@@ -173,7 +173,7 @@
       <div class="tuto-text">Crée ton compte avec un <strong>pseudo</strong> et un <strong>emoji</strong> qui te représente.<br>Tes parties sont sauvegardées automatiquement.<br>Retrouve ton <strong>historique</strong>, ton meilleur score et tes statistiques dans ton profil.</div>
     </div>
     <div class="tuto-step" id="tuto-6">
-      <div class="tuto-icon">⭐</div>
+      <div class="tuto-icon"><span class="pop-mini pop-big"><i>P</i><i>O</i><i>P</i></span></div>
       <div class="tuto-title">POP du jour</div>
       <div class="tuto-text">Chaque jour, <strong>tous les joueurs jouent le même tirage</strong>.<br>Une seule tentative — fais le meilleur score !<br>Consulte le <strong>classement du jour</strong> en temps réel avec les pseudos et emojis des participants.<br>La vitesse s'accélère automatiquement selon ton score.</div>
     </div>
@@ -396,7 +396,7 @@
     <button class="modal-close" onclick="closeModal('modal-daily')">✕</button>
     <div class="daily-header">
       <div class="daily-date" id="daily-date"></div>
-      <div class="daily-title">⭐ POP du jour</div>
+      <div class="daily-title"><span class="pop-mini pop-title"><i>P</i><i>O</i><i>P</i></span> du jour</div>
       <div class="daily-desc">Un tirage unique pour tous.<br>Une seule tentative — fais le meilleur score !</div>
     </div>
     <div id="daily-content"></div>
