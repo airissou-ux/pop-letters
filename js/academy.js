@@ -25,9 +25,54 @@ function acaTypo(html) {
   return String(html)
     .replace(/« /g, "«\u00A0").replace(/ »/g, "\u00A0»")
     .replace(/ ([!?:;])/g, "\u00A0$1")
-    .replace(/(\d) (?=[A-Za-zÀ-ÿ])/g, "$1\u00A0");
+    .replace(/(\d) (?=[A-Za-zÀ-ÿ])/g, "$1\u00A0")
+    // Terminaisons (-ER, -EZ, -AUX…) : trait d'union insécable, jamais coupé de son suffixe
+    .replace(/(^|[\s(>])-(?=[A-Z])/g, "$1\u2011");
 }
 function acaToast(msg) { showToast(acaTypo(msg)); }
+
+// Liste de mots en pastilles, comme dans la liste du jeu
+function acaWords(list) {
+  return `<div class="aca-words">${list.split(" ").map(w => `<span class="word-chip">${w}</span>`).join("")}</div>`;
+}
+
+// ── LEXIQUE DES GROSSES LETTRES (annexe) ──
+const ACA_LEXIQUE = [
+  { l: "W", base: "CLOWN(S) WAGON(S) TWIST(S) SWING(S) WATTS TWEED(S)",
+    more: "CRAWL(S) WATER(S) WHIST(S) AWALE(S) TWEEN(S) WEDGE(S) WALIS WURMS WHARF DIWAN TWILL(S) WOLOF(S) WOMBAT(S)" },
+  { l: "K", base: "KILOS KOALA(S) STEAK(S) VODKA(S) PUNKS SKIER",
+    more: "KURDE(S) TREKS KEPIS SKATE(S) JOKER(S) KEFTA(S) FUNKS GEEKS KIFER GEEKER",
+    note: "SKIER, KIFER et GEEKER se conjuguent à tous les temps." },
+  { l: "J", base: "JOUER JUGER JAUNE(S) JAMBE(S) JOLIE(S) JANTE(S)",
+    more: "JOLIS JAUNI(E.S) JOINS JOINT(E.S) JUIFS JUIVE(S) JOKER(S) JOKARI(S) JANVIER(S) JOINDRE JEUNER JOUIR JUBILER",
+    note: "Les verbes en J se conjuguent : JOUERONS, JUGEAIENT…" },
+  { l: "Q", base: "QUAND QUELS LAQUE(S) PIQUE(S) COQUE(S) MOQUE(S)",
+    more: "QUANT NIQUE(S) MASQUE(S) PLAQUE(S) MARQUE(S)",
+    note: "Pas de Q sans U : guette le prochain U." },
+  { l: "X", base: "EXTRA(S) EXPERT(S) EXILER FIXER MIXER RELAX",
+    more: "EXHUMER EXHALER EXISTER EXTERNE(S) EXPORT(S) EXCUSER EXULTER FAXER LUXER",
+    note: "Pense aux pluriels en -AUX, -EUX et -EAUX : CHEVAUX, CHEVEUX, BATEAUX." },
+  { l: "Y", base: "FOYER(S) NOYER PAYER BROYER FRAYER",
+    more: "BRAYER ENVOYER OXYDER",
+    note: "Il suffit souvent d'un A, d'un O ou d'un U à ses côtés." },
+  { l: "Z", base: "ZONER ZESTE(S) ZEROS AZURER ZOUAVE(S)",
+    note: "Tous les verbes conjugués avec « vous » se terminent en -EZ : JOUEZ, CHANTEZ, CHANTEREZ…" },
+  { title: "Les coups doubles", base: "KIWIS WOKES WHISKY JOCKEY OXYDER QUARTZ",
+    more: "KAWAS KAWIS HOCKEY" },
+];
+
+function openLexique() {
+  document.getElementById("lexique-content").innerHTML = acaTypo(`
+    <div class="aca-intro">Les mots qui permettent de placer les lettres les plus rares. Le (S) indique que le pluriel est accepté.</div>
+    ${ACA_LEXIQUE.map(x => `
+      <div class="lex-block">
+        <div class="lex-head">${x.title ? `<span class="lex-title">${x.title}</span>` : `<span class="aca-tile">${x.l}</span>`}</div>
+        <div class="lex-lbl">Les essentiels</div>${acaWords(x.base)}
+        ${x.more ? `<div class="lex-lbl">Pour aller plus loin</div>${acaWords(x.more)}` : ""}
+        ${x.note ? `<div class="aca-note">${x.note}</div>` : ""}
+      </div>`).join("")}`);
+  openModal("modal-lexique");
+}
 
 const ACA_CHAPTERS = [
   {
@@ -120,7 +165,68 @@ const ACA_CHAPTERS = [
         html: `Varie les longueurs pour décrocher des <strong>figures</strong> :<br><br><strong>Quarte</strong> (5, 6, 7 et 8 L) +25<br><strong>Quinte</strong> (avec 9 L) +50<br><strong>Quinte flush</strong> (avec 10 L) +75` },
     ],
   },
-  { id: 4, icon: "💎", title: "Les grosses lettres", sub: "W, K, J, Q, X, Y, Z", soon: true },
+  {
+    id: 4, icon: "💎", title: "Les grosses lettres", sub: "W, K, J, Q, X, Y, Z",
+    steps: [
+      { t: "fiche", icon: "💎", title: "Les grosses lettres",
+        html: `W, K, J, Q, X, Y et Z : ce sont les lettres qui valent le plus au Scrabble, et les plus rares dans les mots courants.<br><br>Dans chaque série de 100 lettres, chacune n'apparaît <strong>qu'une seule fois</strong>. Une grosse lettre qu'on ne place pas occupe une case pour de bon : ta grille rétrécit.` },
+      { t: "fiche", icon: "🎯", title: "Le réflexe",
+        html: `Dès qu'une grosse lettre apparaît, <strong>débarrasse-t'en en priorité</strong>.<br><br>Pour y parvenir, rien ne vaut quelques mots courts gardés en tête. Voici les meilleurs, lettre par lettre, en commençant par les plus difficiles.` },
+
+      { t: "fiche", tile: "W", title: "Le W",
+        html: `La plus difficile à placer. Les mots venus de l'anglais sont tes meilleurs alliés :${acaWords("CLOWN(S) WAGON(S) TWIST(S) SWING(S) WATTS TWEED(S)")}` },
+      { t: "ex", grid: "N...WO.E.....IA...LC",
+        phases: [ { task: `Place le <b>W</b> : un artiste de cirque au nez rouge.`, contains: "W", hint: "CLOWN" } ],
+        ok: `Le <b>W</b> est placé : une case de retrouvée !` },
+
+      { t: "fiche", tile: "K", title: "Le K",
+        html: `Presque aussi rare que le W. Retiens ces quelques mots :${acaWords("KILOS KOALA(S) STEAK(S) VODKA(S) PUNKS SKIER")}<div class="aca-note"><strong>SKIER</strong> se conjugue : SKIONS, SKIERONS, SKIAIENT…</div>` },
+      { t: "ex", grid: "S..UR..EAI....TS.NOK",
+        phases: [ { task: `Place le <b>K</b> : un verbe de sport d'hiver, au futur avec « nous ».`, valid: "SKIERONS" } ],
+        ok: `<b>SKIERONS</b> : le K s'en va, et avec 8 lettres !` },
+
+      { t: "fiche", tile: "J", title: "Le J",
+        html: `Plus facile qu'il n'y paraît, car il ouvre de nombreux verbes :${acaWords("JOUER JUGER JAUNE(S) JAMBE(S) JOLIE(S) JANTE(S)")}<div class="aca-note">Et toutes leurs conjugaisons : JOUERONS, JUGEAIENT…</div>` },
+      { t: "ex", grid: ".R.U..NJTAO.E.S.EB.I",
+        phases: [ { task: `Place le <b>J</b> : un verbe de loisir, au conditionnel avec « ils ».`, valid: "JOUERAIENT" } ],
+        ok: `<b>JOUERAIENT</b> : 10 lettres, le bonus maximal !` },
+
+      { t: "fiche", tile: "Q", title: "Le Q",
+        html: `Le Q ne sort jamais sans son <strong>U</strong>. S'il n'y en a pas sur la grille, garde le Q dans un coin de ta tête et guette le prochain U.${acaWords("QUAND QUELS LAQUE(S) PIQUE(S) COQUE(S) MOQUE(S)")}` },
+      { t: "ex", grid: "IL.....A..MR...E..QP",
+        phases: [
+          { task: `Un <b>Q</b> est arrivé, sans <b>U</b> en vue. Patience : fais venir les lettres suivantes.`, feed: ["S", "U"] },
+          { task: `Le <b>U</b> est là ! Place vite le Q, par exemple avec un mot du mémo.`, contains: "Q", hint: "PIQUE" },
+        ],
+        ok: `Bien joué : tu as su attendre le bon moment pour placer le <b>Q</b>.` },
+
+      { t: "fiche", tile: "X", title: "Le X",
+        html: `Il ouvre les mots en <strong>EX</strong> et se glisse dans bien des verbes :${acaWords("EXTRA(S) EXPERT(S) EXILER FIXER MIXER RELAX")}<div class="aca-note">Pense aussi aux pluriels en -AUX, -EUX et -EAUX : CHEVAUX, CHEVEUX, BATEAUX.</div>` },
+      { t: "ex", grid: ".X.E.OIR..M....T..U.",
+        phases: [ { task: `Place le <b>X</b> : un verbe de 5 lettres, ce que fait le DJ entre deux morceaux.`, valid: "MIXER" } ],
+        ok: `<b>MIXER</b> : le X n'encombre plus ta grille.` },
+
+      { t: "fiche", tile: "Y", title: "Le Y",
+        html: `Il se place facilement dès qu'un <strong>A</strong>, un <strong>O</strong> ou un <strong>U</strong> l'accompagne :${acaWords("FOYER(S) NOYER PAYER BROYER FRAYER")}<div class="aca-note">Et <strong>ENVOYER</strong>, pour 7 lettres.</div>` },
+      { t: "ex", grid: "..YR.ASP..I..E..O...",
+        phases: [ { task: `Place le <b>Y</b> : un verbe de 5 lettres, ce que l'on fait à la caisse.`, valid: "PAYER" } ],
+        ok: `<b>PAYER</b> : le Y est réglé !` },
+
+      { t: "fiche", tile: "Z", title: "Le Z",
+        html: `La plus facile des grosses lettres : elle termine tous les verbes conjugués avec <strong>« vous »</strong>, comme JOUEZ ou CHANTEZ.${acaWords("ZONER ZESTE(S) ZEROS AZURER ZOUAVE(S)")}` },
+      { t: "ex", grid: "..AEO.Z.E.IR...NTHC.",
+        phases: [ { task: `Place le <b>Z</b> : conjugue CHANTER au futur, avec « vous ».`, valid: "CHANTEREZ" } ],
+        ok: `<b>CHANTEREZ</b> : 9 lettres grâce au Z !` },
+
+      { t: "fiche", icon: "🎉", title: "Les coups doubles",
+        html: `Certains mots contiennent deux grosses lettres d'un coup, et soulagent instantanément la grille :${acaWords("KIWIS WOKES WHISKY JOCKEY OXYDER QUARTZ")}` },
+      { t: "ex", grid: ".TE.SW....KI......AI",
+        phases: [ { task: `Coup double : un fruit vert et poilu, au pluriel.`, valid: "KIWIS" } ],
+        ok: `<b>KIWIS</b> : le K et le W d'un seul coup !` },
+      { t: "fiche", icon: "📚", title: "Le lexique complet",
+        html: `Tous ces mots, et bien d'autres, t'attendent dans le <strong>Lexique des grosses lettres</strong>.<br><br>Tu le retrouveras à tout moment dans le menu <strong>•••</strong> et dans le sommaire de l'Académie.` },
+    ],
+  },
   { id: 5, icon: "🤝", title: "Les bonnes associations", sub: "Le H, les lettres jumelles", soon: true },
   { id: 6, icon: "🎯", title: "Partie accompagnée", sub: "Le jeu en vrai, avec un coach", soon: true },
 ];
@@ -166,7 +272,8 @@ function renderAcademyHome() {
         <span class="aca-row-info"><span class="aca-row-title">${c.title}</span><span class="aca-row-sub">${c.sub}</span></span>
         ${status}</button>`;
     }).join("")}</div>
-    ${ready < ACA_CHAPTERS.length ? `<div class="aca-foot">Un chapitre se débloque quand le précédent est terminé.</div>` : ""}`;
+    ${ready < ACA_CHAPTERS.length ? `<div class="aca-foot">Un chapitre se débloque quand le précédent est terminé.</div>` : ""}
+    <button class="aca-lex-link" onclick="closeModal('modal-academy');openLexique()">📚 Lexique des grosses lettres</button>`;
 }
 
 // ── DÉROULÉ D'UN CHAPITRE ──
@@ -190,7 +297,7 @@ function acaRunStep() {
   if (!step) { acaChapterDone(); return; }
   if (step.t === "fiche") { acaShowFiche(step); return; }
   acaHideFiche();
-  ACA.phase = 0; ACA.solved = false; ACA.clueShown = false;
+  ACA.phase = 0; ACA.solved = false; ACA.clueShown = false; ACA.fed = 0;
   step._wordsBefore = { words: state.wordList.slice(), score: state.score, superBonus: state.superBonus || 0, mistakes: state.mistakes };
   acaLoadGrid(step.grid);
   acaRenderCoach();
@@ -221,13 +328,21 @@ function acaLoadGrid(str) {
   setTimeout(() => shown.forEach(i => flipCard(i)), 50);
 }
 
+// Le mot validé répond-il à la phase ? (mot exact, liste de mots, ou mot contenant une lettre)
+function acaAccepts(ph, word) {
+  if (!ph) return false;
+  if (Array.isArray(ph.valid) ? ph.valid.includes(word) : ph.valid === word) return true;
+  if (ph.contains && word.includes(ph.contains)) return true;
+  return false;
+}
+
 function acaPhase() { return ACA.ch?.steps[ACA.step]?.phases?.[ACA.phase] || null; }
 function acaCurrentWord() { return state.selection.map(id => state.grid[id]?.letter || "").join(""); }
 
 function acaAdvance() {
   const step = ACA.ch.steps[ACA.step];
   ACA.phase++;
-  ACA.clueShown = false;
+  ACA.clueShown = false; ACA.fed = 0;
   if (ACA.phase >= step.phases.length) {
     ACA.solved = true;
     if (step.focus) acaFocus(step.focus);
@@ -253,6 +368,7 @@ function acaRenderCoach() {
   } else {
     // Avec une définition : le premier indice la donne, les suivants montrent les lettres
     const hintLbl = ph.clue && ACA.clueShown ? "🔤 Une lettre" : "💡 Indice";
+    if (ph.feed) { btns.innerHTML = `<button class="aca-btn tall" onclick="acaFeed()">➕ Lettre<br>suivante</button>`; return; }
     btns.innerHTML = `<button class="aca-btn" onclick="acaHint()">${hintLbl}</button>`
       + (ph.empty ? `<button class="aca-btn ghost" onclick="acaRestart()">↺ Recommencer</button>` : "");
   }
@@ -271,9 +387,26 @@ function acaRestart() {
   // Les mots trouvés pendant cet essai sont retirés de la liste
   const before = step._wordsBefore;
   if (before) { state.wordList = before.words.slice(); state.score = before.score; state.superBonus = before.superBonus; state.mistakes = before.mistakes; }
-  ACA.phase = 0; ACA.solved = false; ACA.clueShown = false;
+  ACA.phase = 0; ACA.solved = false; ACA.clueShown = false; ACA.fed = 0;
   acaLoadGrid(step.grid);
   acaRenderCoach();
+}
+
+// Fait apparaître la lettre suivante prévue par l'exercice, comme en partie
+const ACA_FEED_ORDER = [13, 6, 17, 2, 9, 15, 4, 11, 19, 0, 8, 16, 3, 12, 5, 18, 1, 10, 14, 7];
+function acaFeed() {
+  const ph = acaPhase();
+  if (!ph || !ph.feed || (ACA.fed || 0) >= ph.feed.length) return;
+  const idx = ACA_FEED_ORDER.find(i => !state.grid[i].revealed || state.grid[i].gone);
+  if (idx === undefined) return;
+  state.grid[idx] = emptyCell(idx);
+  state.grid[idx].letter = ph.feed[ACA.fed];
+  state.grid[idx].revealed = true;
+  ACA.fed = (ACA.fed || 0) + 1;
+  renderGrid();
+  flipCard(idx);
+  renderProgDots();
+  if (ACA.fed >= ph.feed.length) setTimeout(acaAdvance, 600);
 }
 
 function acaQuit() {
@@ -292,13 +425,14 @@ function acaHintWord(ph) {
     const list = Array.isArray(ph.hint) ? ph.hint : [];
     return list.find(w => !state.wordList.includes(w)) || null;
   }
-  return ph.valid || ph.sel || ph.dup || null;
+  return ph.hint || (Array.isArray(ph.valid) ? ph.valid[0] : ph.valid) || ph.sel || ph.dup || null;
 }
 
 function acaHint() {
   const ph = acaPhase();
   if (!ph) return;
   if (ph.clue && !ACA.clueShown) { ACA.clueShown = true; acaRenderCoach(); return; }
+  if (ph.feed) { acaPulse(document.querySelector("#aca-btns .aca-btn")); return; }
   if (ph.clear) { acaPulse(document.getElementById("btn-clear")); return; }
   const cur = acaCurrentWord();
   // Phase « retirer la dernière lettre »
@@ -344,7 +478,8 @@ function academyBeforeValidate(word) {
   const ph = acaPhase();
   if (ACA.solved || !ph) { acaToast("Appuie sur « Continuer » pour la suite"); clearSelection(); return false; }
   if (ph.empty) return true;
-  if (ph.valid === word || ph.dup === word) return true;
+  if (acaAccepts(ph, word) || ph.dup === word) return true;
+  if (ph.feed) { acaToast("Patience : fais d'abord venir les lettres suivantes"); clearSelection(); return false; }
   acaToast(`« ${word} » existe bien, mais ce n'est pas le mot recherché ici`);
   clearSelection();
   return false;
@@ -358,7 +493,7 @@ function academyOnDuplicate(word) {
 function academyAfterValidate(word) {
   const ph = acaPhase();
   if (!ph) return;
-  if (ph.valid === word) { acaAdvance(); return; }
+  if (acaAccepts(ph, word)) { acaAdvance(); return; }
   if (ph.empty) {
     if (state.grid.every(c => !c.revealed || c.gone)) setTimeout(acaAdvance, 600);
     else if (!acaCanStillWord()) {
@@ -376,7 +511,9 @@ function acaCanStillWord() {
 function acaShowFiche(step) {
   const fiches = ACA.ch.steps.filter(s => s.t === "fiche");
   const box = document.getElementById("aca-fiche");
-  document.getElementById("aca-fiche-icon").textContent = step.icon || "🦉";
+  const iconEl = document.getElementById("aca-fiche-icon");
+  if (step.tile) iconEl.innerHTML = `<span class="aca-tile big">${step.tile}</span>`;
+  else iconEl.textContent = step.icon || "🦉";
   document.getElementById("aca-fiche-title").textContent = acaTypo(step.title);
   document.getElementById("aca-fiche-text").innerHTML = acaTypo(step.html);
   document.getElementById("aca-fiche-kicker").textContent = `${ACA.ch.title} · ${ACA.step + 1} / ${ACA.ch.steps.length}`;

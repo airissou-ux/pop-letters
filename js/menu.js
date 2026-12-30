@@ -11,6 +11,7 @@ const MORE_ITEMS = [
   { icon: "🏆", label: "Succès",        modal: "modal-achievements", soon: true },
   { icon: "🥇", label: "Classements",   action: "openDailyModal()", sub: "POP du jour" },
   { icon: "🦉", label: "Académie",      action: "openAcademy()", sub: "Apprendre pas à pas" },
+  { icon: "📚", label: "Lexique",       action: "openLexique()", sub: "Les mots des grosses lettres" },
   { icon: "📖", label: "Règles du jeu", action: "showTutorial(0)" },
   { icon: "⚙️", label: "Paramètres",    modal: "modal-settings" },
   { icon: "ℹ️", label: "À propos",      modal: "modal-about" },
