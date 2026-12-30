@@ -61,17 +61,68 @@ const ACA_LEXIQUE = [
     more: "KAWAS KAWIS HOCKEY" },
 ];
 
+// Tous les mots de 5 lettres du dictionnaire du jeu, calculés une seule fois
+const ACA_RARE = "WKJQXYZ";
+let acaLexCache = null, acaLexTab = "W";
+function acaLexWords() {
+  if (acaLexCache) return acaLexCache;
+  const out = { DBL: [] };
+  for (const l of ACA_RARE) out[l] = [];
+  for (const w of DICT) {
+    if (w.length !== 5) continue;
+    let n = 0;
+    for (const l of ACA_RARE) if (w.includes(l)) { out[l].push(w); n++; }
+    if (n >= 2) out.DBL.push(w);
+  }
+  for (const k in out) out[k].sort((a, b) => a.localeCompare(b, "fr"));
+  return (acaLexCache = out);
+}
+
+// Dans le lexique, chaque mot ouvre sa définition dans le Wiktionnaire (nouvel onglet)
+function lexLink(w) {
+  const q = encodeURIComponent(w.replace(/\(.*\)/, "").toLowerCase());
+  return `<a href="https://fr.wiktionary.org/w/index.php?search=${q}" target="_blank" rel="noopener">${w}</a>`;
+}
+function lexWords(list) {
+  return `<div class="aca-words">${list.split(" ").map(w => `<span class="word-chip">${lexLink(w)}</span>`).join("")}</div>`;
+}
+
 function openLexique() {
-  document.getElementById("lexique-content").innerHTML = acaTypo(`
-    <div class="aca-intro">Les mots qui permettent de placer les lettres les plus rares. Le (S) indique que le pluriel est accepté.</div>
-    ${ACA_LEXIQUE.map(x => `
-      <div class="lex-block">
-        <div class="lex-head">${x.title ? `<span class="lex-title">${x.title}</span>` : `<span class="aca-tile">${x.l}</span>`}</div>
-        <div class="lex-lbl">Les essentiels</div>${acaWords(x.base)}
-        ${x.more ? `<div class="lex-lbl">Pour aller plus loin</div>${acaWords(x.more)}` : ""}
-        ${x.note ? `<div class="aca-note">${x.note}</div>` : ""}
-      </div>`).join("")}`);
+  renderLexique();
   openModal("modal-lexique");
+}
+
+function lexTab(k) { acaLexTab = k; renderLexique(); document.querySelector("#modal-lexique .modal-sheet").scrollTop = 0; }
+
+function renderLexique() {
+  const all = acaLexWords();
+  const k = acaLexTab;
+  const cur = k === "DBL" ? ACA_LEXIQUE.find(x => x.title) : ACA_LEXIQUE.find(x => x.l === k);
+  const tabs = [...ACA_RARE].map(l => `<button class="lex-tab${l === k ? " on" : ""}" onclick="lexTab('${l}')">${l}</button>`).join("")
+    + `<button class="lex-tab wide${k === "DBL" ? " on" : ""}" onclick="lexTab('DBL')">Doubles</button>`;
+  // Mots plus longs à retenir : ceux des listes choisies qui dépassent 5 lettres
+  const longer = [cur.base, cur.more || ""].join(" ").split(" ").filter(w => w && w.replace(/\(.*\)/, "").length > 5).join(" ");
+  let list = all[k];
+  let verbsEz = [];
+  if (k === "Z") { verbsEz = list.filter(w => w.endsWith("EZ")); list = list.filter(w => !w.endsWith("EZ")); }
+  const chips = arr => `<div class="lex-all">${arr.map(w => lexLink(w)).join("")}</div>`;
+  const total = all[k].length;
+  document.getElementById("lexique-content").innerHTML = acaTypo(`
+    <div class="aca-intro">Pour chaque lettre rare, les mots essentiels, puis <strong>tous les mots de 5 lettres</strong> acceptés par le jeu. Touche un mot pour découvrir son sens dans le <strong>Wiktionnaire</strong>.</div>
+    <div class="lex-tabs">${tabs}</div>
+    <div class="lex-block">
+      <div class="lex-head">${k === "DBL" ? `<span class="lex-title">Les coups doubles</span>` : `<span class="aca-tile">${k}</span>`}</div>
+      <div class="lex-lbl">Les essentiels</div>${lexWords(cur.base)}
+      ${cur.note ? `<div class="aca-note">${cur.note}</div>` : ""}
+      ${longer && k !== "DBL" ? `<div class="lex-lbl">Plus longs, à retenir</div>${lexWords(longer)}` : ""}
+      ${k === "DBL" ? `<div class="lex-lbl">Plus longs, à retenir</div>${lexWords("WHISKY JOCKEY HOCKEY OXYDER QUARTZ")}` : ""}
+    </div>
+    <div class="lex-block">
+      <div class="lex-lbl" style="margin-top:0">${k === "DBL" ? "Mots de 5 lettres avec deux lettres rares" : "Tous les mots de 5 lettres"} · ${total}</div>
+      ${chips(list)}
+      ${verbsEz.length ? `<button class="lex-more" onclick="this.nextElementSibling.classList.toggle('hidden');this.classList.toggle('open')">Et ${verbsEz.length} verbes conjugués avec « vous » (-EZ)</button><div class="hidden">${chips(verbsEz)}</div>` : ""}
+      <div class="aca-note">Le dictionnaire du jeu compte aussi des mots rares ou techniques : tous sont acceptés.</div>
+    </div>`);
 }
 
 const ACA_CHAPTERS = [
@@ -174,7 +225,7 @@ const ACA_CHAPTERS = [
         html: `Dès qu'une grosse lettre apparaît, <strong>débarrasse-t'en en priorité</strong>.<br><br>Pour y parvenir, rien ne vaut quelques mots courts gardés en tête. Voici les meilleurs, lettre par lettre, en commençant par les plus difficiles.` },
 
       { t: "fiche", tile: "W", title: "Le W",
-        html: `La plus difficile à placer. Les mots venus de l'anglais sont tes meilleurs alliés :${acaWords("CLOWN(S) WAGON(S) TWIST(S) SWING(S) WATTS TWEED(S)")}` },
+        html: `La plus difficile à placer. Retiens ces quelques mots, souvent venus d'outre-Manche :${acaWords("CLOWN(S) WAGON(S) TWIST(S) SWING(S) WATTS TWEED(S)")}` },
       { t: "ex", grid: "N...WO.E.....IA...LC",
         phases: [ { task: `Place le <b>W</b> : un artiste de cirque au nez rouge.`, contains: "W", hint: "CLOWN" } ],
         ok: `Le <b>W</b> est placé : une case de retrouvée !` },
@@ -186,13 +237,13 @@ const ACA_CHAPTERS = [
         ok: `<b>SKIERONS</b> : le K s'en va, et avec 8 lettres !` },
 
       { t: "fiche", tile: "J", title: "Le J",
-        html: `Plus facile qu'il n'y paraît, car il ouvre de nombreux verbes :${acaWords("JOUER JUGER JAUNE(S) JAMBE(S) JOLIE(S) JANTE(S)")}<div class="aca-note">Et toutes leurs conjugaisons : JOUERONS, JUGEAIENT…</div>` },
+        html: `Plus facile qu'il n'y paraît. Il se place dans des mots courants :${acaWords("JAUNE(S) JAMBE(S) JOLIE(S) JANTE(S)")}<div class="aca-note">Et surtout dans des verbes, qui se conjuguent à loisir : JOUERONS, JUGEAIENT…</div>${acaWords("JOUER JUGER JOUIR")}` },
       { t: "ex", grid: ".R.U..NJTAO.E.S.EB.I",
         phases: [ { task: `Place le <b>J</b> : un verbe de loisir, au conditionnel avec « ils ».`, valid: "JOUERAIENT" } ],
         ok: `<b>JOUERAIENT</b> : 10 lettres, le bonus maximal !` },
 
       { t: "fiche", tile: "Q", title: "Le Q",
-        html: `Le Q ne sort jamais sans son <strong>U</strong>. S'il n'y en a pas sur la grille, garde le Q dans un coin de ta tête et guette le prochain U.${acaWords("QUAND QUELS LAQUE(S) PIQUE(S) COQUE(S) MOQUE(S)")}` },
+        html: `Le Q ne sort jamais sans son <strong>U</strong>. S'il n'y en a pas sur la grille, garde le Q dans un coin de ta tête et guette le prochain U. Les mots à retenir :${acaWords("QUAND QUELS LAQUE(S) PIQUE(S) COQUE(S) MOQUE(S)")}` },
       { t: "ex", grid: "IL.....A..MR...E..QP",
         phases: [
           { task: `Un <b>Q</b> est arrivé, sans <b>U</b> en vue. Patience : fais venir les lettres suivantes.`, feed: ["S", "U"] },
@@ -201,7 +252,7 @@ const ACA_CHAPTERS = [
         ok: `Bien joué : tu as su attendre le bon moment pour placer le <b>Q</b>.` },
 
       { t: "fiche", tile: "X", title: "Le X",
-        html: `Il ouvre les mots en <strong>EX</strong> et se glisse dans bien des verbes :${acaWords("EXTRA(S) EXPERT(S) EXILER FIXER MIXER RELAX")}<div class="aca-note">Pense aussi aux pluriels en -AUX, -EUX et -EAUX : CHEVAUX, CHEVEUX, BATEAUX.</div>` },
+        html: `Il ouvre les mots en <strong>EX</strong> :${acaWords("EXTRA(S) EXPERT(S) EXILER")}<div class="aca-note">Et se glisse dans des verbes courts, ou en fin de mot :</div>${acaWords("FIXER MIXER RELAX")}<div class="aca-note">Pense aussi aux pluriels en -AUX, -EUX et -EAUX : CHEVAUX, CHEVEUX, BATEAUX.</div>` },
       { t: "ex", grid: ".X.E.OIR..M....T..U.",
         phases: [ { task: `Place le <b>X</b> : un verbe de 5 lettres, ce que fait le DJ entre deux morceaux.`, valid: "MIXER" } ],
         ok: `<b>MIXER</b> : le X n'encombre plus ta grille.` },
@@ -213,7 +264,7 @@ const ACA_CHAPTERS = [
         ok: `<b>PAYER</b> : le Y est réglé !` },
 
       { t: "fiche", tile: "Z", title: "Le Z",
-        html: `La plus facile des grosses lettres : elle termine tous les verbes conjugués avec <strong>« vous »</strong>, comme JOUEZ ou CHANTEZ.${acaWords("ZONER ZESTE(S) ZEROS AZURER ZOUAVE(S)")}` },
+        html: `La plus facile des grosses lettres : elle termine tous les verbes conjugués avec <strong>« vous »</strong>, comme JOUEZ ou CHANTEZ. Et quelques mots à retenir :${acaWords("ZONER ZESTE(S) ZEROS AZURER ZOUAVE(S)")}` },
       { t: "ex", grid: "..AEO.Z.E.IR...NTHC.",
         phases: [ { task: `Place le <b>Z</b> : conjugue CHANTER au futur, avec « vous ».`, valid: "CHANTEREZ" } ],
         ok: `<b>CHANTEREZ</b> : 9 lettres grâce au Z !` },
@@ -224,7 +275,7 @@ const ACA_CHAPTERS = [
         phases: [ { task: `Coup double : un fruit vert et poilu, au pluriel.`, valid: "KIWIS" } ],
         ok: `<b>KIWIS</b> : le K et le W d'un seul coup !` },
       { t: "fiche", icon: "📚", title: "Le lexique complet",
-        html: `Tous ces mots, et bien d'autres, t'attendent dans le <strong>Lexique des grosses lettres</strong>.<br><br>Tu le retrouveras à tout moment dans le menu <strong>•••</strong> et dans le sommaire de l'Académie.` },
+        html: `Tous ces mots, et <strong>tous les mots de 5 lettres</strong> du jeu contenant une lettre rare, t'attendent dans le <strong>Lexique des grosses lettres</strong>.<br><br>Tu le retrouveras à tout moment dans le menu <strong>•••</strong> et dans le sommaire de l'Académie.` },
     ],
   },
   { id: 5, icon: "🤝", title: "Les bonnes associations", sub: "Le H, les lettres jumelles", soon: true },
