@@ -792,3 +792,5 @@ button.stat-card{font:inherit;color:inherit;width:100%;}
 /* Effets réduits */
 body.calm *, body.calm *::before, body.calm *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
 body.calm .bonus-badge{animation:none !important;transform:translate(-50%,-50%);opacity:1;}
+
+.about-text a{color:var(--sky);text-decoration:underline;text-underline-offset:2px;}
