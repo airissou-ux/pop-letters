@@ -833,3 +833,23 @@ body.calm .bonus-badge{animation:none !important;transform:translate(-50%,-50%);
 /* Confirmation avant une partie défi */
 .duel-join-btn.ghost{background:transparent;border:1.5px solid var(--border);color:var(--text);font-size:15px;}
 .duel-join-btn.ghost:hover{border-color:var(--dim);}
+
+/* Tuiles POP du logo en miniature (POP du jour) */
+.pop-mini{display:inline-flex;gap:2px;align-items:flex-end;vertical-align:middle;line-height:1;}
+.pop-mini i{font-style:normal;width:12px;height:12px;border-radius:3px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-title);font-weight:900;font-size:8.5px;color:#fff;
+  box-shadow:0 1px 0 rgba(255,255,255,.2) inset;}
+.pop-mini i:nth-child(1){background:linear-gradient(135deg,#FF4757,#FF6B9D);transform:translateY(2px) rotate(-18deg);}
+.pop-mini i:nth-child(2){background:linear-gradient(135deg,#FFB703,#FF8C00);}
+.pop-mini i:nth-child(3){background:linear-gradient(135deg,#06D6A0,#00B4D8);transform:translateY(2px) rotate(18deg);}
+.nav-btn .nav-icon.nav-pop{height:20px;display:flex;align-items:center;}
+.nav-btn.active .nav-icon.nav-pop{filter:none;}
+.pop-mini.pop-title{gap:3px;margin-right:4px;}
+.pop-mini.pop-title i{width:22px;height:22px;border-radius:5px;font-size:14px;}
+.pop-mini.pop-title i:nth-child(1),.pop-mini.pop-title i:nth-child(3){transform:translateY(3px) rotate(var(--r));}
+.pop-mini.pop-title i:nth-child(1){--r:-18deg;} .pop-mini.pop-title i:nth-child(3){--r:18deg;}
+.pop-mini.pop-big{gap:5px;}
+.pop-mini.pop-big i{width:36px;height:36px;border-radius:8px;font-size:22px;}
+.pop-mini.pop-big i:nth-child(1){transform:translateY(8px) rotate(-22deg);}
+.pop-mini.pop-big i:nth-child(3){transform:translateY(8px) rotate(22deg);}
+.pop-mini i{-webkit-text-fill-color:#fff;-webkit-background-clip:border-box;background-clip:border-box;}
