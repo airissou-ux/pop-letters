@@ -131,7 +131,7 @@ function duelRowClick(id) {
   const d = duelsCache.find(x => x.id === id);
   if (!d) return;
   const cat = duelCategory(d);
-  if (cat === "play") playExistingDuel(d);
+  if (cat === "play") renderDuelConfirm(d, false);
   else showDuelResult(id);
 }
 
@@ -223,7 +223,8 @@ async function createDuel() {
     </div>
     <button class="duel-join-btn" onclick="shareDuelCode('${esc(code)}')">📤 Partager le défi</button>
     <button class="duel-join-btn" style="margin-top:8px;background:linear-gradient(135deg,var(--coral),var(--amber));"
-      data-id="${esc(data.id)}" onclick="closeModal('modal-duel');launchDuelGame(this.dataset.id,${num(data.seed)},${hostLevelIdx})">🚀 JOUER MA PARTIE</button>`;
+      data-id="${esc(data.id)}" onclick="closeModal('modal-duel');launchDuelGame(this.dataset.id,${num(data.seed)},${hostLevelIdx})">🚀 JOUER MA PARTIE</button>
+    <button class="btn-link" onclick="renderDuelHome()">Plus tard</button>`;
   pendingOpponent = null;
 }
 
@@ -248,35 +249,80 @@ async function lookupDuel() {
   if (data.player2_id && data.player2_id !== currentUser?.id) { showToast("Ce défi a déjà un adversaire"); return; }
   if (data.player2_done) { showDuelResult(data.id); return; }
   pendingJoin = data;
-  const lvIdx = Math.max(0, DIFFICULTY.findIndex(x => x.label === data.player1_level));
+  renderDuelConfirm(data, true);
+}
+
+// Écran de confirmation avant de lancer une partie défi
+function duelTimeLeft(d) {
+  if (!d.expires_at) return "";
+  const ms = new Date(d.expires_at) - new Date();
+  if (ms <= 0) return "";
+  const h = Math.floor(ms / 3600000);
+  if (h >= 48) return `Expire dans ${Math.ceil(ms / 86400000)} jours`;
+  if (h >= 1) return `Expire dans ${h} h`;
+  return "Expire dans moins d'une heure";
+}
+
+let confirmDuel = null;
+function renderDuelConfirm(d, viaCode) {
+  confirmDuel = { d, viaCode };
+  const s = duelSide(d);
+  const lvIdx = Math.max(0, DIFFICULTY.findIndex(x => x.label === d.player1_level));
   const lv = DIFFICULTY[lvIdx];
+  const opp = s.host ? (s.oppId ? s.oppPseudo : "") : (d.player1_pseudo || "un joueur");
+  let who;
+  if (s.host) who = opp ? `Ton défi contre <strong>${esc(opp)}</strong>` : "Ton défi par code";
+  else who = `<strong>${esc(opp)}</strong> te défie`;
+  const oppState = s.oppDone ? `${esc(s.host ? opp : (d.player1_pseudo || "Ton adversaire"))} a déjà joué : son score te sera révélé à la fin.` : "Mêmes lettres pour vous deux.";
+  const left = duelTimeLeft(d);
   document.getElementById("duel-content").innerHTML = `
     <div class="duel-code-display">
       <div class="soon-emoji">⚔️</div>
-      <div style="font-size:15px;margin-top:6px;">Défi lancé par <strong>${esc(data.player1_pseudo || "un joueur")}</strong></div>
-      <div class="duel-code-hint">Niveau imposé : ${lv.icon} ${lv.label}<br>Mêmes lettres pour vous deux.</div>
+      <div style="font-size:15px;margin-top:6px;">${who}</div>
+      <div class="duel-code-hint">Niveau imposé : ${lv.icon} ${lv.label}<br>${oppState}${left ? `<br>${left}` : ""}</div>
     </div>
-    <button class="duel-join-btn" style="background:linear-gradient(135deg,var(--coral),var(--amber));" onclick="joinAndPlay()">🚀 RELEVER LE DÉFI</button>
-    <button class="btn-link" onclick="renderDuelHome()">← Retour</button>`;
+    <div class="duel-hint" style="margin-top:12px;">La partie démarre dès que tu appuies sur le bouton. Une seule partie possible pour ce défi.</div>
+    <button class="duel-join-btn" style="margin-top:4px;background:linear-gradient(135deg,var(--coral),var(--amber));" onclick="confirmDuelPlay()">🚀 Lancer la partie maintenant</button>
+    <button class="duel-join-btn ghost" style="margin-top:10px;" onclick="confirmDuelLater()">⏳ Jouer plus tard</button>`;
 }
 
-async function joinAndPlay() {
-  if (!pendingJoin) return;
-  const d = pendingJoin; pendingJoin = null;
+async function confirmDuelPlay() {
+  if (!confirmDuel) return;
+  const { d } = confirmDuel; confirmDuel = null; pendingJoin = null;
   await playExistingDuel(d);
+}
+
+// Plus tard : un défi rejoint par code est rattaché au joueur pour apparaître dans « À jouer »
+async function confirmDuelLater() {
+  if (!confirmDuel) { renderDuelHome(); return; }
+  const { d, viaCode } = confirmDuel; confirmDuel = null; pendingJoin = null;
+  if (viaCode && d.player1_id !== currentUser.id && !d.player2_pseudo) {
+    const ok = await attachToDuel(d);
+    if (!ok) { showToast("Impossible de rejoindre ce défi"); return; }
+    showToast("⚔️ Défi ajouté à « À jouer »");
+  }
+  const seen = lsSet("pl_seen_duels"); seen.add(d.id + ":inv"); lsSave("pl_seen_duels", seen);
+  renderDuelHome();
+  refreshSocialBadges(false);
+}
+
+async function attachToDuel(d) {
+  const { error } = await sb.from("duels").update({
+    player2_id: currentUser.id,
+    player2_pseudo: userProfile?.pseudo || "Anonyme",
+    player2_level: d.player1_level,
+    status: "ready",
+  }).eq("id", d.id);
+  if (error) return false;
+  d.player2_id = currentUser.id; d.player2_pseudo = userProfile?.pseudo || "Anonyme"; d.player2_level = d.player1_level;
+  return true;
 }
 
 // Lance un duel déjà existant (défi reçu, défi par code, ou mon propre défi pas encore joué)
 async function playExistingDuel(d) {
   const lvIdx = Math.max(0, DIFFICULTY.findIndex(x => x.label === d.player1_level));
   if (d.player1_id !== currentUser.id && !d.player2_pseudo) {
-    const { error } = await sb.from("duels").update({
-      player2_id: currentUser.id,
-      player2_pseudo: userProfile?.pseudo || "Anonyme",
-      player2_level: d.player1_level,
-      status: "ready",
-    }).eq("id", d.id);
-    if (error) { showToast("Impossible de rejoindre ce défi"); return; }
+    if (!(await attachToDuel(d))) { showToast("Impossible de rejoindre ce défi"); return; }
   }
   const seen = lsSet("pl_seen_duels"); seen.add(d.id + ":inv"); lsSave("pl_seen_duels", seen);
   closeModal("modal-duel");
