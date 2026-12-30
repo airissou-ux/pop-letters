@@ -43,8 +43,14 @@ function renderWordPanel() {
     tabs.appendChild(t);
   });
   const list = document.getElementById("word-list");
-  list.innerHTML = "";
   const words = wordsByLen[state.activeTab];
+  // Position de défilement : en bas quand un mot vient s'ajouter, en haut quand on change d'onglet
+  const sameTab = list.dataset.tab === String(state.activeTab);
+  const grew = sameTab && words.length > (+list.dataset.count || 0);
+  const keepTop = list.scrollTop;
+  list.dataset.tab = state.activeTab;
+  list.dataset.count = words.length;
+  list.innerHTML = "";
   if (words.length === 0) {
     const empty = document.createElement("span");
     empty.className = "word-empty";
@@ -58,6 +64,7 @@ function renderWordPanel() {
       list.appendChild(chip);
     });
   }
+  list.scrollTop = grew ? list.scrollHeight : (sameTab ? keepTop : 0);
 }
 
 function renderGrid() {
