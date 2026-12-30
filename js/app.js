@@ -147,6 +147,9 @@ function drawLetter() {
 
 function startGame() {
   if (typeof isAcademyMode !== "undefined" && isAcademyMode) { isAcademyMode = false; document.getElementById("game").classList.remove("academy"); }
+  // Partie accompagnée : startCoachGame() réactive le coach juste après cet appel
+  if (typeof isCoachMode !== "undefined" && isCoachMode) { isCoachMode = false; document.getElementById("game").classList.remove("academy", "coach"); }
+  state.paused = false;
   if (state.intervalId) { clearInterval(state.intervalId); clearTimeout(state.intervalId); }
   const gridEl = document.getElementById("grid");
   if (gridEl) gridEl.innerHTML = "";
@@ -210,6 +213,7 @@ function startGame() {
   state.restartInterval = scheduleNext;
 
   function runInterval() {
+    if (state.paused) return;
     if (state.screen !== "game") return;
     if (!state.grid || state.grid.length === 0) return; // guard contre état non initialisé
     const hidden = state.grid.map((c,i) => (!c.revealed ? i : -1)).filter(i => i !== -1);
@@ -222,6 +226,8 @@ function startGame() {
     state.grid[idx].revealed = true;
     flipCard(idx);
     renderProgDots();
+    // Partie accompagnée : le coach peut commenter la lettre, voire mettre en pause
+    if (isCoachMode) { coachOnLetter(idx); if (state.paused) return; }
     if (state.grid.every(c => c.revealed)) {
       // Dernière lettre — laisser le temps du niveau avant de terminer
       // Ce timer est annulable si un mot est validé avant son expiration
@@ -288,7 +294,9 @@ function triggerGameOver(reason) {
   // Sauvegarder la partie
   const level = DIFFICULTY[state.diffIdx].label;
   lastGameResult = { score: state.score, level, wordCount: state.wordList.length };
-  if (typeof saveGame === "function") saveGame(state.score, state.wordList, level);
+  // La partie accompagnée de l'Académie n'est pas enregistrée
+  if (typeof saveGame === "function" && !isCoachMode) saveGame(state.score, state.wordList, level);
+  if (isCoachMode) { coachOnGameOver(reason); return; }
   if (isDuelMode && typeof saveDuelScore === "function") {
     saveDuelScore(state.score, state.wordList).then(() => {
       if (typeof showDuelResult === "function") showDuelResult();
@@ -393,7 +401,7 @@ function handleValidate() {
     state.lastCardTimer = null;
     // Relancer le chrono après l'animation de disparition des cartes (350ms)
     setTimeout(() => {
-      if (state.screen === "game" && state.restartInterval) {
+      if (state.screen === "game" && state.restartInterval && !state.paused) {
         state.restartInterval();
       }
     }, 360);
@@ -404,6 +412,7 @@ function handleValidate() {
   renderScore();
   renderWordPanel();
   if (isAcademyMode) academyAfterValidate(word);
+  if (isCoachMode) coachOnWord(word);
 
   // Après l'animation gone : reset instantané dos visible, sans flip
   setTimeout(() => {

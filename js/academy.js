@@ -312,7 +312,17 @@ const ACA_CHAPTERS = [
         html: `Le <strong>H</strong> aime le <strong>C</strong>. Deux H ? Pense à <strong>HIHAN</strong> ou à <strong>HACHE</strong>.<br><br>Une lettre seule parmi F, L, M, N, R, S et T peut attendre sa jumelle… mais pas trop longtemps : la grille se remplit vite !` },
     ],
   },
-  { id: 6, icon: "🎯", title: "Partie accompagnée", sub: "Le jeu en vrai, avec un coach", soon: true },
+  {
+    id: 6, icon: "🎯", title: "Partie accompagnée", sub: "Le jeu en vrai, avec un coach",
+    steps: [
+      { t: "fiche", icon: "🎯", title: "Partie accompagnée",
+        html: `Place à une vraie partie, au rythme <strong>Prudent</strong> : une nouvelle lettre toutes les 5 secondes.<br><br>Ton coach veille : quand une situation se présente, il te glisse un conseil dans le bandeau du bas.` },
+      { t: "fiche", icon: "⏸️", title: "La pause",
+        html: `Quand un conseil important apparaît, la partie se met <strong>en pause</strong> d'elle-même. Tu peux aussi l'arrêter à tout moment avec le bouton <strong>⏸ Pause</strong>.<br><br>Pendant la pause, aucune lettre ne tombe, mais tu peux continuer à former des mots. Cette partie ne compte pas dans tes statistiques.`,
+        btn: "Lancer la partie" },
+      { t: "live" },
+    ],
+  },
 ];
 
 // ── PROGRESSION (enregistrée sur l'appareil) ──
@@ -380,6 +390,7 @@ function acaRunStep() {
   const step = ACA.ch.steps[ACA.step];
   if (!step) { acaChapterDone(); return; }
   if (step.t === "fiche") { acaShowFiche(step); return; }
+  if (step.t === "live") { acaHideFiche(); startCoachGame(); return; }
   acaHideFiche();
   ACA.phase = 0; ACA.solved = false; ACA.clueShown = false; ACA.fed = 0;
   step._wordsBefore = { words: state.wordList.slice(), score: state.score, superBonus: state.superBonus || 0, mistakes: state.mistakes };
@@ -634,4 +645,176 @@ function acaChapterDone() {
     nextBtn.onclick = () => { acaQuit(); closeModal("modal-academy"); };
   }
   document.getElementById("aca-fiche").classList.remove("hidden");
+}
+
+
+// ════════════════════════════════════════════════
+//  PARTIE ACCOMPAGNÉE (chapitre 6)
+//  Une vraie partie au rythme Prudent ; le coach commente
+//  l'arrivée des lettres et les mots validés.
+// ════════════════════════════════════════════════
+let isCoachMode = false;
+const COACH = { seen: {}, rareAt: {}, lettersIn: 0, lastFullTip: -99, tipTimer: null };
+const COACH_RARE_TIP = {
+  W: `Un <b>W</b> ! Pense à CLOWN, WAGON, TWIST…`,
+  K: `Un <b>K</b> ! Pense à KILOS, STEAK, SKIER…`,
+  J: `Un <b>J</b> ! Pense à JOUER, JUGER, JAUNE… et à leurs conjugaisons.`,
+  X: `Un <b>X</b> ! Pense à FIXER, MIXER, EXTRA…`,
+  Y: `Un <b>Y</b> ! Associe-le à un A ou à un O : PAYER, NOYER, FOYER…`,
+  Z: `Un <b>Z</b> ! Le plus simple : un verbe conjugué avec « vous », en -EZ.`,
+};
+
+function startCoachGame() {
+  isDailyMode = false; isDuelMode = false; duelId = null;
+  isAcademyMode = false;
+  state.diffIdx = 0;
+  state.deck = [];
+  startGame();
+  isCoachMode = true;
+  COACH.seen = {}; COACH.rareAt = {}; COACH.lettersIn = 0; COACH.lastFullTip = -99;
+  document.getElementById("game").classList.add("academy", "coach");
+  coachSay(`Ton coach veille : joue normalement, il te prévient au bon moment.`);
+  // Les cinq premières lettres sont déjà sur la grille
+  setTimeout(() => { if (isCoachMode) coachScan(true); }, 400);
+}
+
+function coachVisible() { return state.grid.filter(c => c.revealed && !c.gone && c.letter); }
+
+// Affiche un conseil ; « pause » met la partie en pause jusqu'à « Reprendre »
+function coachSay(html, pause) {
+  if (!isCoachMode) return;
+  if (pause) coachPause();
+  document.getElementById("aca-step").innerHTML = `<span>Partie accompagnée</span><button class="aca-quit" onclick="coachQuit()">Quitter ✕</button>`;
+  COACH.lastTip = html;
+  document.getElementById("aca-text").innerHTML = acaTypo(html);
+  coachButtons();
+}
+
+function coachButtons() {
+  document.getElementById("aca-coach").classList.toggle("solved", !!state.paused);
+  document.getElementById("aca-btns").innerHTML = state.paused
+    ? `<button class="aca-btn go" onclick="coachResume()">▶ Reprendre</button>`
+    : `<button class="aca-btn" onclick="coachPause(true)">⏸ Pause</button>`;
+}
+
+function coachPause(manual) {
+  if (state.paused) return;
+  state.paused = true;
+  if (state.intervalId) { clearTimeout(state.intervalId); clearInterval(state.intervalId); }
+  if (state.lastCardTimer) { clearTimeout(state.lastCardTimer); state.lastCardTimer = null; }
+  if (manual) document.getElementById("aca-text").innerHTML = acaTypo(`Partie en pause : prends le temps de réfléchir. Tu peux continuer à former des mots.`);
+  coachButtons();
+}
+
+function coachResume() {
+  if (!state.paused) return;
+  state.paused = false;
+  if (state.screen !== "game") return;
+  if (state.grid.every(c => c.revealed)) {
+    // Grille pleine : on laisse le délai du niveau pour valider un mot, comme en partie
+    state.lastCardTimer = setTimeout(() => {
+      if (state.grid.every(c => c.revealed || c.gone)) triggerGameOver("grid_full");
+      else { state.lastCardTimer = null; state.restartInterval(); }
+    }, DIFFICULTY[0].ms);
+  } else if (state.restartInterval) state.restartInterval();
+  // Le dernier conseil reste affiché : il sert encore pendant le jeu
+  document.getElementById("aca-text").innerHTML = acaTypo(COACH.lastTip || `C'est reparti !`);
+  coachButtons();
+}
+
+// Analyse de la grille après l'arrivée d'une lettre
+function coachOnLetter(idx) {
+  COACH.lettersIn++;
+  const letter = state.grid[idx]?.letter;
+  if (letter && "WKJQXYZ".includes(letter)) COACH.rareAt[idx] = COACH.lettersIn;
+  coachScan(false, letter);
+}
+
+function coachScan(initial, newLetter) {
+  const vis = coachVisible();
+  const has = l => vis.some(c => c.letter === l);
+  const count = l => vis.filter(c => c.letter === l).length;
+  // 1. Une grosse lettre, la première fois qu'elle apparaît : conseil et pause
+  for (const c of vis) {
+    const L = c.letter;
+    if (!"WKJQXYZ".includes(L) || COACH.seen[L]) continue;
+    if (initial) COACH.rareAt[c.id] = 0;
+    COACH.seen[L] = true;
+    if (L === "Q") {
+      if (has("U")) coachSay(`Un <b>Q</b> et un <b>U</b> : pense à QUAND, LAQUE, PIQUE…`, true);
+      else { COACH.waitU = true; coachSay(`Un <b>Q</b>, mais pas de <b>U</b> en vue : garde-le de côté et guette le prochain U.`, true); }
+    } else coachSay(COACH_RARE_TIP[L], true);
+    return;
+  }
+  // 2. Le U attendu par le Q vient d'arriver
+  if (COACH.waitU && newLetter === "U" && has("Q")) { COACH.waitU = false; coachSay(`Le <b>U</b> est arrivé : c'est le moment de placer ton <b>Q</b> !`); return; }
+  // 3. Deux H d'un coup
+  if (!COACH.seen.HH && count("H") >= 2) { COACH.seen.HH = true; coachSay(`Deux <b>H</b> sur la grille : pense à HIHAN ou à HACHE !`, true); return; }
+  // 4. Le duo CH
+  if (!COACH.seen.CH && has("C") && has("H")) { COACH.seen.CH = true; coachSay(`Un <b>C</b> et un <b>H</b> : le duo CH ouvre des milliers de mots (CHIEN, ROCHE…).`); return; }
+  // 5. Une grosse lettre qui s'attarde
+  for (const c of vis) {
+    if (!"WKJQXYZ".includes(c.letter) || COACH.rareAt[c.id] === undefined) continue;
+    const key = "late" + c.id + c.letter;
+    if (!COACH.seen[key] && COACH.lettersIn - COACH.rareAt[c.id] >= 4) {
+      COACH.seen[key] = true;
+      coachSay(`Le <b>${c.letter}</b> occupe toujours une case : débarrasse-t'en en priorité !`);
+      return;
+    }
+  }
+  // 6. Grille presque pleine
+  if (vis.length >= 16 && COACH.lettersIn - COACH.lastFullTip >= 6) {
+    COACH.lastFullTip = COACH.lettersIn;
+    coachSay(`Ta grille se remplit : place vite un mot, même court !`);
+  }
+}
+
+// Après un mot validé : aurait-il pu être allongé avec les lettres de la grille ?
+function coachOnWord(word) {
+  // Les cases d'une grosse lettre placée ne sont plus suivies
+  for (const id in COACH.rareAt) if (state.grid[id]?.gone) delete COACH.rareAt[id];
+  const pool = {};
+  for (const c of coachVisible()) pool[c.letter] = (pool[c.letter] || 0) + 1;
+  let best = null;
+  for (const w of DICT) {
+    if (w.length <= word.length || (best && w.length <= best.length) || !w.startsWith(word)) continue;
+    const need = {};
+    let ok = true;
+    for (const ch of w.slice(word.length)) { need[ch] = (need[ch] || 0) + 1; if (need[ch] > (pool[ch] || 0)) { ok = false; break; } }
+    if (ok && !state.wordList.includes(w)) best = w;
+  }
+  if (best) coachSay(`Bien joué ! Mais <b>${word}</b> pouvait devenir <b>${best}</b> avec les lettres de la grille.`);
+  else if (word.length >= 8) coachSay(`Superbe : <b>${word}</b>, ${word.length} lettres !`);
+  else if (state.grid.every(c => !c.revealed || c.gone)) coachSay(`Super bonus : la grille est vide !`);
+}
+
+function coachQuit() {
+  isCoachMode = false;
+  state.paused = false;
+  if (state.intervalId) { clearTimeout(state.intervalId); clearInterval(state.intervalId); }
+  if (state.lastCardTimer) { clearTimeout(state.lastCardTimer); state.lastCardTimer = null; }
+  document.getElementById("game").classList.remove("academy", "coach");
+  acaQuit();
+}
+
+// Fin de la partie : diplôme de l'Académie
+function coachOnGameOver() {
+  isCoachMode = false;
+  state.paused = false;
+  document.getElementById("game").classList.remove("academy", "coach");
+  acaMarkDone(6);
+  const total = state.score; // déjà synchronisé avec le total affiché en fin de partie
+  document.getElementById("aca-fiche-icon").textContent = "🎓";
+  document.getElementById("aca-fiche-title").textContent = "Diplôme de l'Académie";
+  document.getElementById("aca-fiche-kicker").textContent = "Chapitre 6 · Partie accompagnée";
+  document.getElementById("aca-fiche-text").innerHTML = acaTypo(
+    `Félicitations, tu as terminé l'Académie !<br>Score de ta partie : <strong>${num(total)} points</strong>, avec ${state.wordList.length} mot${state.wordList.length > 1 ? "s" : ""}.`
+    + `<br><br>Tu es prêt à jouer en <strong>Prudent</strong>, puis à passer à <strong>Cool</strong> quand tu te sentiras à l'aise. Le Lexique reste à ta disposition dans le menu <strong>•••</strong>.`);
+  const skip = document.getElementById("aca-fiche-skip");
+  skip.textContent = "Sommaire";
+  skip.onclick = () => { acaHideFiche(); buildSplash(); showScreen("splash"); openAcademy(); };
+  const next = document.getElementById("aca-fiche-next");
+  next.textContent = "Jouer en Prudent →";
+  next.onclick = () => { acaHideFiche(); state.academySel = false; state.diffIdx = 0; isDailyMode = false; isDuelMode = false; state.deck = []; startGame(); };
+  setTimeout(() => document.getElementById("aca-fiche").classList.remove("hidden"), 900);
 }
