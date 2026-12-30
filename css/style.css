@@ -734,3 +734,61 @@ button.stat-card{font:inherit;color:inherit;width:100%;}
   border:1.5px solid var(--coral);}
 .duel-result-banner.tie{background:rgba(0,180,216,.08);color:var(--sky);
   border:1.5px solid var(--sky);}
+
+
+/* ══════════════════════════════════
+   MENU PLUS (•••) ET PAGES DU MENU
+══════════════════════════════════ */
+.nav-more-icon{font-size:15px !important;letter-spacing:1px;font-weight:900;color:var(--dim);line-height:20px !important;height:20px;display:flex;align-items:center;}
+.nav-btn.active .nav-more-icon{color:var(--coral);}
+.nav-badge{position:absolute;top:0;right:8px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;
+  background:var(--coral);color:#fff;font-size:9px;font-weight:800;line-height:16px;text-align:center;display:none;}
+.nav-badge.on{display:block;}
+
+.more-hero{width:100%;display:flex;align-items:center;gap:14px;padding:14px;margin:4px 0 14px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:16px;cursor:pointer;color:var(--text);font-family:inherit;text-align:left;}
+.more-hero-emoji{font-size:38px;line-height:1;}
+.more-hero-info{flex:1;display:flex;flex-direction:column;min-width:0;}
+.more-hero-pseudo{font-family:var(--font-title);font-size:20px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.more-hero-sub{font-size:12px;color:var(--dim);margin-top:2px;}
+.more-chev{font-size:22px;color:var(--dim);line-height:1;}
+.more-list{display:flex;flex-direction:column;}
+.more-item{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:8px 6px;background:none;border:none;
+  border-top:1px solid var(--border);color:var(--text);font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;text-align:left;}
+.more-item:first-child{border-top:none;}
+.more-item-icon{width:28px;text-align:center;font-size:20px;}
+.more-item-label{flex:1;display:flex;flex-direction:column;}
+.more-item-sub{font-size:11px;font-weight:600;color:var(--dim);margin-top:1px;}
+.pop-tag{font-size:9px;font-weight:900;letter-spacing:.08em;padding:3px 7px;border-radius:6px;color:#1A1A2E;
+  background:linear-gradient(135deg,var(--amber),var(--coral));}
+.soon-tag{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:6px;
+  color:var(--dim);border:1px solid var(--border);}
+
+.guest-box{text-align:center;padding:12px 4px;color:var(--dim);font-size:13px;line-height:1.5;}
+.guest-box p{margin-bottom:12px;}
+.soon-box{text-align:center;padding:10px 8px 18px;color:var(--dim);font-size:13px;line-height:1.55;}
+.soon-box p{margin-top:8px;}
+.soon-box strong{color:var(--text);}
+.soon-emoji{font-size:40px;}
+
+.go-share{width:100%;padding:13px;margin:10px 0 8px;border-radius:14px;background:var(--surface2);border:1.5px solid var(--border);
+  color:var(--text);font-family:var(--font-title);font-size:15px;font-weight:900;letter-spacing:.04em;cursor:pointer;}
+
+.set-row{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:12px;cursor:pointer;}
+.set-text{flex:1;display:flex;flex-direction:column;}
+.set-name{font-size:14px;font-weight:700;}
+.set-desc{font-size:11px;color:var(--dim);margin-top:2px;}
+.set-toggle{appearance:none;-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:var(--border);position:relative;
+  cursor:pointer;flex-shrink:0;transition:background .2s;border:1px solid rgba(255,255,255,.12);}
+.set-toggle::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s;}
+.set-toggle:checked{background:var(--lime);}
+.set-toggle:checked::after{left:20px;}
+
+.about-text{font-size:13px;line-height:1.6;color:var(--text);}
+.about-text p{margin-bottom:10px;color:rgba(240,240,255,.8);}
+.about-text .profile-section-title{margin-top:14px;}
+
+/* Effets réduits */
+body.calm *, body.calm *::before, body.calm *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+body.calm .bonus-badge{animation:none !important;transform:translate(-50%,-50%);opacity:1;}
