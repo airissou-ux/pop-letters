@@ -270,7 +270,7 @@ const LETTER_POOL = [
 // label : clé enregistrée en base (ne pas modifier) · name : nom affiché
 const DIFFICULTY = [
   { label:"Slow",   name:"Prudent",    icon:"🐌",    ms:5000 },
-  { label:"Cool",   name:"Tranquille", icon:"🐢",    ms:4000 },
+  { label:"Cool",   name:"Cool",       icon:"🐢",    ms:4000 },
   { label:"Sharp",  name:"Vif",        icon:"🐟",    ms:3000 },
   { label:"Fast",   name:"Rapide",     icon:"🐎",    ms:2000 },
 ];

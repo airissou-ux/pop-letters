@@ -398,7 +398,7 @@ let progressPoint = null;
 const PROGRESS_MODES = [
   { k: "all",   label: "Tout",        test: () => true },
   { k: "Slow",  label: "Prudent",      test: g => !g.is_daily && g.level === "Slow" },
-  { k: "Cool",  label: "Tranquille",      test: g => !g.is_daily && g.level === "Cool" },
+  { k: "Cool",  label: "Cool",      test: g => !g.is_daily && g.level === "Cool" },
   { k: "Sharp", label: "Vif",         test: g => !g.is_daily && g.level === "Sharp" },
   { k: "Fast",  label: "Rapide",      test: g => !g.is_daily && g.level === "Fast" },
   { k: "daily", label: "POP du jour", test: g => g.is_daily },

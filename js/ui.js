@@ -223,7 +223,7 @@ function showBonusBadge(text) {
 // Event listeners via délégation — robuste même si Supabase charge en asynchrone
 function bindListeners() {
   const safe = (id, fn) => { const el = document.getElementById(id); if(el) el.addEventListener("click", fn); };
-  safe("start-btn",   () => { isDailyMode=false; isDuelMode=false; state.deck=[]; startGame(); });
+  safe("start-btn",   () => { if (state.academySel) { openAcademy(); return; } isDailyMode=false; isDuelMode=false; state.deck=[]; startGame(); });
   safe("btn-clear",   clearSelection);
   safe("btn-validate", handleValidate);
   safe("btn-menu",    () => { if(state.intervalId) clearInterval(state.intervalId); buildSplash(); showScreen("splash"); });

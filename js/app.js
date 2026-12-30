@@ -112,12 +112,23 @@ function showScreen(name) {
 function buildSplash() {
   const list = document.getElementById("diff-list");
   list.innerHTML = "";
+  // Académie : premier choix de la liste, hors niveaux de vitesse
+  const aca = document.createElement("button");
+  aca.className = "diff-btn diff-aca" + (state.academySel ? " sel" : "");
+  aca.innerHTML = `<span>🦉</span><span>Académie</span><span class="spd">Pas à pas</span>`;
+  aca.onclick = () => {
+    state.academySel = true;
+    document.querySelectorAll(".diff-btn").forEach(b => b.classList.remove("sel"));
+    aca.classList.add("sel");
+  };
+  list.appendChild(aca);
   DIFFICULTY.forEach((d, i) => {
     const btn = document.createElement("button");
-    btn.className = "diff-btn" + (i===state.diffIdx?" sel":"");
+    btn.className = "diff-btn" + (i===state.diffIdx && !state.academySel?" sel":"");
     btn.innerHTML = `<span>${d.icon}</span><span>${d.name}</span><span class="spd">1 carte / ${d.ms/1000}s</span>`;
     btn.onclick = () => {
       state.diffIdx = i;
+      state.academySel = false;
       document.querySelectorAll(".diff-btn").forEach(b => b.classList.remove("sel"));
       btn.classList.add("sel");
     };
@@ -135,6 +146,7 @@ function drawLetter() {
 }
 
 function startGame() {
+  if (typeof isAcademyMode !== "undefined" && isAcademyMode) { isAcademyMode = false; document.getElementById("game").classList.remove("academy"); }
   if (state.intervalId) { clearInterval(state.intervalId); clearTimeout(state.intervalId); }
   const gridEl = document.getElementById("grid");
   if (gridEl) gridEl.innerHTML = "";
@@ -165,7 +177,7 @@ function startGame() {
   setTimeout(() => { first5.forEach(i => flipCard(i)); }, 50);
 
   // Mode POP du jour : vitesse progressive selon le score
-  // 0-99 pts → Prudent (5s), 100-199 → Tranquille (4s), 200-299 → Vif (3s), 300+ → Rapide (2s)
+  // 0-99 pts → Prudent (5s), 100-199 → Cool (4s), 200-299 → Vif (3s), 300+ → Rapide (2s)
   function getDailyMs() {
     if (!isDailyMode) return DIFFICULTY[state.diffIdx].ms;
     if (state.score >= 300) return 2000; // Fast
@@ -304,14 +316,18 @@ function handleCellClick(id) {
   renderGrid();
   renderWordDisplay();
   renderValidateBtn();
+  if (isAcademyMode) academyOnSelect();
 }
 
-function clearSelection() {
+function clearSelection(ev) {
+  const had = state.selection.length > 0;
   state.selection = [];
   state.grid.forEach(c => { c.selected = false; c.valid = false; });
   renderGrid();
   renderWordDisplay();
   renderValidateBtn();
+  // Académie : seul un appui sur ✕ compte comme « tout effacer »
+  if (isAcademyMode && had && ev instanceof Event) academyOnClear();
 }
 
 function handleValidate() {
@@ -325,11 +341,14 @@ function handleValidate() {
     setTimeout(() => wd.classList.remove("shake"), 400);
     return;
   }
+  // Académie : seul le mot attendu par l'exercice est accepté
+  if (isAcademyMode && !academyBeforeValidate(word)) return;
   if (state.wordList.includes(word)) {
     showToast(`"${word}" déjà dans la liste !`);
     state.mistakes++;
-    if (state.mistakes >= 3) setTimeout(() => triggerGameOver("mistakes"), 500);
+    if (state.mistakes >= 3 && !isAcademyMode) setTimeout(() => triggerGameOver("mistakes"), 500);
     renderMistakes();
+    if (isAcademyMode) academyOnDuplicate(word);
     const wd = document.getElementById("word-display");
     wd.classList.add("shake");
     setTimeout(() => { wd.classList.remove("shake"); clearSelection(); }, 700);
@@ -384,6 +403,7 @@ function handleValidate() {
   renderValidateBtn();
   renderScore();
   renderWordPanel();
+  if (isAcademyMode) academyAfterValidate(word);
 
   // Après l'animation gone : reset instantané dos visible, sans flip
   setTimeout(() => {
