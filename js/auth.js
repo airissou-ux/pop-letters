@@ -93,9 +93,9 @@ async function handleAuth() {
 
 async function handleLogout() {
   await sb.auth.signOut();
-  currentUser=null; userProfile=null;
+  currentUser=null; userProfile=null; allGamesCache=null;
   updateProfileUI();
-  closeModal("modal-profile");
+  document.querySelectorAll(".modal-overlay").forEach(el=>el.classList.add("hidden"));
   showScreen("auth");
 }
 
@@ -131,25 +131,27 @@ function updateProfileUI() {
 function openModal(id) {
   document.getElementById(id).classList.remove("hidden");
   if (id==="modal-profile") renderProfileModal();
+  if (id==="modal-stats")   renderStatsModal();
+  if (id==="modal-history") renderHistoryModal();
 }
 function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
 
 // ── PROFIL ──
+const GUEST_BOX = (msg, modal) => `<div class="guest-box"><p>${msg}</p>
+  <button class="auth-btn" style="font-size:14px;padding:11px;" onclick="closeModal('${modal}');closeModal('modal-more');showScreen('auth')">Se connecter</button></div>`;
+
 async function renderProfileModal() {
-  const logoutBtn = document.querySelector(".logout-btn");
+  const body = document.getElementById("profile-body");
+  const guest = document.getElementById("profile-guest");
   if (!currentUser) {
     document.getElementById("profile-hero-emoji").textContent="👤";
     document.getElementById("profile-hero-pseudo").textContent="Non connecté";
-    document.getElementById("stats-grid").innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--dim);font-size:13px;">
-      <button class="auth-btn" style="font-size:14px;padding:11px;" onclick="closeModal('modal-profile');showScreen('auth')">Se connecter</button></div>`;
-    document.getElementById("history-list").innerHTML="";
-    document.getElementById("progress-chart").innerHTML="";
-    if(logoutBtn) logoutBtn.style.display="none";
-    document.querySelectorAll(".profile-section-title,.profile-action-btn,.delete-confirm").forEach(el=>el.style.display="none");
+    document.getElementById("profile-hero-email").textContent="";
+    body.style.display="none";
+    guest.innerHTML = GUEST_BOX("Crée un compte pour garder tes scores, tes statistiques et défier tes amis.", "modal-profile");
     return;
   }
-  if(logoutBtn) logoutBtn.style.display="block";
-  document.querySelectorAll(".profile-section-title,.profile-action-btn").forEach(el=>el.style.display="");
+  body.style.display=""; guest.innerHTML="";
 
   // Recharger profil frais
   await loadUserProfile();
@@ -157,7 +159,8 @@ async function renderProfileModal() {
 
   document.getElementById("profile-hero-emoji").textContent  = userProfile?.emoji  || "🎯";
   document.getElementById("profile-hero-pseudo").textContent = userProfile?.pseudo || "✏️ Choisir un pseudo";
-  
+  document.getElementById("profile-hero-email").textContent  = currentUser.email || "";
+
   // Préparer edit emoji
   const ep=document.getElementById("edit-emoji-pick");
   if(ep) {
@@ -167,15 +170,29 @@ async function renderProfileModal() {
       ).join("")}</div>`).join("")+'</div>';
     editEmojiSelected=userProfile?.emoji||"🎯";
   }
+}
 
-  // Stats : toutes les parties, lues par pages
+// ── PARTIES DU JOUEUR (mémorisées le temps de la session) ──
+let allGamesCache = null;
+async function getAllGames() {
+  if (!allGamesCache) allGamesCache = await fetchAllGames();
+  return allGamesCache;
+}
+
+// ── MODAL STATISTIQUES ──
+async function renderStatsModal() {
   const sg=document.getElementById("stats-grid");
-  const hl=document.getElementById("history-list");
+  const pc=document.getElementById("progress-chart");
+  const sec=document.getElementById("stats-sections");
+  if (!currentUser) {
+    sg.innerHTML = `<div style="grid-column:1/-1">${GUEST_BOX("Connecte-toi pour suivre tes statistiques.", "modal-stats")}</div>`;
+    sec.style.display="none"; return;
+  }
+  sec.style.display="";
   sg.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--dim);font-size:13px;padding:16px;">Chargement des statistiques…</div>';
-  hl.innerHTML="";
-  document.getElementById("progress-chart").innerHTML="";
+  pc.innerHTML="";
   let all;
-  try { all = await fetchAllGames(); }
+  try { all = await getAllGames(); }
   catch(e) { sg.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--dim);font-size:13px;padding:16px;">Statistiques indisponibles pour le moment.</div>'; return; }
   const st = computeStats(all);
   profileWordStats = st;
@@ -195,18 +212,33 @@ async function renderProfileModal() {
     <div class="stat-card"><div class="stat-val">${fmt(st.streak)}</div><div class="stat-lbl">Record de jours d'affilée</div></div>
     <div class="stat-card"><div class="stat-val">${fmt(st.dailyCount)}</div><div class="stat-lbl">POP du jour joués</div></div>
     <div class="stat-card"><div class="stat-val">${fmt(st.dailyBest)}</div><div class="stat-lbl">Meilleur POP du jour</div></div>`;
+}
 
-  // Historique : les 20 meilleures parties
-  const games = all.slice().sort((a,b)=>b.score-a.score).slice(0,20);
+// ── MODAL HISTORIQUE ──
+let historyTab = "best";
+function setHistoryTab(t) { historyTab = t; renderHistoryModal(); }
+async function renderHistoryModal() {
+  const hl=document.getElementById("history-list");
+  const tabs=document.getElementById("history-tabs");
+  if (!currentUser) { tabs.innerHTML=""; hl.innerHTML=GUEST_BOX("Connecte-toi pour retrouver tes parties.", "modal-history"); return; }
+  tabs.innerHTML = [["best","Meilleures"],["recent","Récentes"]].map(([k,l]) =>
+    `<button class="pg-chip${historyTab===k?" active":""}" onclick="setHistoryTab('${k}')">${l}</button>`).join("");
+  hl.innerHTML='<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Chargement…</div>';
+  let all;
+  try { all = await getAllGames(); }
+  catch(e) { hl.innerHTML='<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Historique indisponible pour le moment.</div>'; return; }
+  const games = historyTab === "best"
+    ? all.slice().sort((a,b)=>b.score-a.score).slice(0,20)
+    : all.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,20);
   if (!games.length) { hl.innerHTML='<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Aucune partie</div>'; return; }
+  const legacyIcons={"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫","Insane":"🐦‍🔥"};
   hl.innerHTML=games.map((g,i)=>{
-    const legacyIcons={"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫","Insane":"🐦‍🔥"};
-    const icon=DIFFICULTY.find(d=>d.label===g.level)?.icon||legacyIcons[g.level]||"🎮";
+    const icon=g.is_daily ? "⭐" : (DIFFICULTY.find(d=>d.label===g.level)?.icon||legacyIcons[g.level]||"🎮");
     const date=new Date(g.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
     gameDetailStore["game_"+i]=g;
     return `<div class="history-item" style="cursor:pointer;" onclick="openGameDetail('game_${i}')">
-      <div class="history-left"><div class="history-score">${g.score} pts</div>
-      <div class="history-meta">${g.word_count||0} mot${(g.word_count||0)>1?"s":""} · ${esc(g.level)}</div></div>
+      <div class="history-left"><div class="history-score">${num(g.score)} pts</div>
+      <div class="history-meta">${g.word_count||0} mot${(g.word_count||0)>1?"s":""} · ${g.is_daily?"POP du jour":esc(g.level)}</div></div>
       <div class="history-right"><div class="history-level">${icon}</div>
       <div class="history-date">${date}</div><div style="font-size:9px;color:var(--dim);margin-top:2px;">voir →</div></div>
     </div>`;
@@ -283,11 +315,10 @@ function openWordsModal() {
   if (!profileWordStats) return;
   wordsTab = 0;
   renderWordsModal();
-  closeModal("modal-profile");
   document.getElementById("modal-words").classList.remove("hidden");
 }
 function setWordsTab(i) { wordsTab = i; renderWordsModal(); }
-function closeWordsModal() { closeModal("modal-words"); openModal("modal-profile"); }
+function closeWordsModal() { closeModal("modal-words"); }
 
 function renderWordsModal() {
   const st = profileWordStats;
@@ -510,13 +541,13 @@ function openGameDetail(key) {
          <div class="detail-words">${words.map(w=>`<span class="detail-chip">${esc(w)}</span>`).join("")}</div>`
       : `<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Aucun mot enregistré pour cette partie</div>`
     }`;
-  closeModal("modal-profile");
   document.getElementById("modal-game-detail").classList.remove("hidden");
 }
 
 // ── SAVE GAME ──
 async function saveGame(score, wordList, level) {
   if (!currentUser) return;
+  allGamesCache = null;
   await sb.from("games").insert({
     user_id: currentUser.id, score, word_count: wordList.length,
     words: wordList, level, is_daily: isDailyMode,
@@ -538,8 +569,9 @@ async function deleteAccount() {
     const { error } = await sb.rpc("delete_my_account");
     if (error) throw error;
     await sb.auth.signOut();
-    currentUser=null; userProfile=null;
-    updateProfileUI(); closeModal("modal-profile");
+    currentUser=null; userProfile=null; allGamesCache=null;
+    updateProfileUI();
+    document.querySelectorAll(".modal-overlay").forEach(el=>el.classList.add("hidden"));
     showToast("Compte supprimé."); showScreen("auth");
   } catch(e) { showToast("Erreur: "+e.message); if(btn){btn.disabled=false;btn.textContent="Supprimer";} }
 }
