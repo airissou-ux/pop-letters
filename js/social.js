@@ -1,3 +1,9 @@
+// ── SÉCURITÉ : tout texte venu de la base est échappé avant affichage ──
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"'`]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
+}
+const num = v => (Number.isFinite(+v) ? +v : 0);
+
 // ── POP DU JOUR ──
 function getDailyDate() {
   const n = new Date();
@@ -66,14 +72,14 @@ async function openDailyModal() {
       ${[0,1,2].filter(i => lb[i]).map(i => {
         const s = lb[i];
         const isMe = currentUser && s.user_id === currentUser.id;
-        const pseudo = s.pseudo || "Anonyme";
-        const emoji  = s.emoji  || "👤";
+        const pseudo = esc(s.pseudo || "Anonyme");
+        const emoji  = esc(s.emoji  || "👤");
         const medal  = ["gold","silver","bronze"][i];
         return `<div class="lb-podium-item ${medal}${isMe?" lb-podium-me":""}">
           <div class="lb-podium-medal">${medals[i]}</div>
           <div class="lb-podium-emoji">${emoji}</div>
           <div class="lb-podium-pseudo">${pseudo}${isMe?" ✓":""}</div>
-          <div class="lb-podium-score">${s.score}</div>
+          <div class="lb-podium-score">${num(s.score)}</div>
         </div>`;
       }).join("")}
     </div>` : "";
@@ -83,13 +89,13 @@ async function openDailyModal() {
     <div class="daily-lb-wrap">
       ${lb.slice(3).map((s,i) => {
         const isMe = currentUser && s.user_id === currentUser.id;
-        const pseudo = s.pseudo || "Anonyme";
-        const emoji  = s.emoji  || "👤";
+        const pseudo = esc(s.pseudo || "Anonyme");
+        const emoji  = esc(s.emoji  || "👤");
         return `<div class="leaderboard-item ${isMe?"lb-me":""}">
           <div class="lb-rank">${i+4}</div>
           <div class="lb-emoji">${emoji}</div>
           <div class="lb-pseudo">${pseudo}${isMe?" ✓":""}</div>
-          <div class="lb-score">${s.score}</div>
+          <div class="lb-score">${num(s.score)}</div>
         </div>`;
       }).join("")}
     </div>` : "";
@@ -310,9 +316,11 @@ async function lookupDuel() {
     return;
   }
 
-  // Choisir son niveau
+  // Choisir son niveau (identifiant et code filtrés avant d'être placés dans un onclick)
+  const safeId   = String(data.id).replace(/[^A-Za-z0-9-]/g, "");
+  const safeCode = String(data.code).replace(/[^A-Za-z0-9]/g, "");
   const levelOptions = DIFFICULTY.map((d,i) =>
-    `<div class="duel-level-opt" data-idx="${i}" onclick="selectGuestLevel(${i},'${data.id}','${data.code}',${data.seed})">
+    `<div class="duel-level-opt" data-idx="${i}" onclick="selectGuestLevel(${i},'${safeId}','${safeCode}',${num(data.seed)})">
       <span class="duel-level-icon">${d.icon}</span>
       <span class="duel-level-name">${d.label}</span>
       <span class="duel-level-speed">1 carte / ${d.ms/1000}s</span>
@@ -320,7 +328,7 @@ async function lookupDuel() {
   ).join("");
 
   const hostInfo = data.player1_pseudo ? 
-    `Défi lancé par <strong>${data.player1_pseudo}</strong> en niveau ${data.player1_level}` :
+    `Défi lancé par <strong>${esc(data.player1_pseudo)}</strong> en niveau ${esc(data.player1_level)}` :
     "Défi trouvé";
 
   document.getElementById("duel-content").innerHTML = `
@@ -442,32 +450,32 @@ async function showDuelResult() {
   function playerCol(pseudo, level, score, detail, words, done, isOpponent) {
     if (!done) {
       return `<div class="duel-col">
-        <div class="duel-col-header">${pseudo || "Adversaire"}</div>
+        <div class="duel-col-header">${esc(pseudo || "Adversaire")}</div>
         <div class="duel-col-waiting">⏳ En attente<br>de sa partie</div>
       </div>`;
     }
     // Si c'est l'adversaire et que je n'ai pas encore joué → masquer
     if (isOpponent && !myDone) {
       return `<div class="duel-col">
-        <div class="duel-col-header">${pseudo}</div>
+        <div class="duel-col-header">${esc(pseudo)}</div>
         <div class="duel-col-waiting">🔒 Score masqué<br>Joue d'abord !</div>
       </div>`;
     }
     const winner = myDone && oppDone && score > (isHost ? data.player2_score : data.player1_score);
     const d = detail || {};
     return `<div class="duel-col${winner && !isOpponent ? " duel-col-win" : ""}">
-      <div class="duel-col-header">${pseudo}${!isOpponent ? " (toi)" : ""}</div>
-      <div class="duel-col-level">${DIFFICULTY.find(x=>x.label===level)?.icon||"🎮"} ${level||""}</div>
-      <div class="duel-col-score">${score} pts</div>
+      <div class="duel-col-header">${esc(pseudo)}${!isOpponent ? " (toi)" : ""}</div>
+      <div class="duel-col-level">${DIFFICULTY.find(x=>x.label===level)?.icon||"🎮"} ${esc(level)}</div>
+      <div class="duel-col-score">${num(score)} pts</div>
       <div class="duel-col-detail">
-        <div class="duel-detail-row"><span>Lettres</span><span>${d.base||0} pts</span></div>
-        <div class="duel-detail-row"><span>Bonus longueur</span><span>+${d.bonusLength||0} pts</span></div>
-        ${d.bonusFigure ? `<div class="duel-detail-row"><span>${d.figureLabel||"Figure"}</span><span>+${d.bonusFigure} pts</span></div>` : ""}
-        ${d.superBonus ? `<div class="duel-detail-row"><span>Super bonus</span><span>+${d.superBonus} pts</span></div>` : ""}
+        <div class="duel-detail-row"><span>Lettres</span><span>${num(d.base)} pts</span></div>
+        <div class="duel-detail-row"><span>Bonus longueur</span><span>+${num(d.bonusLength)} pts</span></div>
+        ${d.bonusFigure ? `<div class="duel-detail-row"><span>${esc(d.figureLabel||"Figure")}</span><span>+${num(d.bonusFigure)} pts</span></div>` : ""}
+        ${d.superBonus ? `<div class="duel-detail-row"><span>Super bonus</span><span>+${num(d.superBonus)} pts</span></div>` : ""}
       </div>
       <div class="duel-col-words">
         <div class="duel-words-title">${(words||[]).length} mot${(words||[]).length>1?"s":""}</div>
-        <div class="duel-words-list">${(words||[]).map(w=>`<span class="detail-chip">${w}</span>`).join("")}</div>
+        <div class="duel-words-list">${(words||[]).map(w=>`<span class="detail-chip">${esc(w)}</span>`).join("")}</div>
       </div>
     </div>`;
   }

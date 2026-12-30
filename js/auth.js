@@ -40,6 +40,9 @@ function buildAuthEmojiPicker() {
     ).join("")}</div>`).join("");
 }
 
+// Caractères refusés dans un pseudo (mêmes règles que dans la base)
+const PSEUDO_INTERDIT = /[<>"'`&\\]/;
+
 async function handleAuth() {
   const email    = (document.getElementById("input-email")?.value||"").trim();
   const password = document.getElementById("input-password")?.value||"";
@@ -51,6 +54,8 @@ async function handleAuth() {
   try {
     if (authMode==="signup") {
       if (pseudo.length<3) { showAuthError("Pseudo requis (3 caractères min.)"); return; }
+      if (pseudo.length>30) { showAuthError("Pseudo trop long (30 caractères max.)"); return; }
+      if (PSEUDO_INTERDIT.test(pseudo)) { showAuthError("Le pseudo ne peut pas contenir < > \" ' ` & ou \\"); return; }
       const {data:ex} = await sb.from("profiles").select("id").eq("pseudo",pseudo).maybeSingle();
       if (ex) { showAuthError("Ce pseudo est déjà pris."); return; }
       const {data:sd, error:se} = await sb.auth.signUp({email,password});
@@ -185,7 +190,7 @@ async function renderProfileModal() {
     <button class="stat-card stat-link" onclick="openWordsModal()"><div class="stat-val">${fmt(st.words)}</div><div class="stat-lbl">Mots trouvés</div><div class="stat-more">voir →</div></button>
     <div class="stat-card"><div class="stat-val">${fmt(st.distinct)}</div><div class="stat-lbl">Mots différents</div></div>
     <div class="stat-card"><div class="stat-val">${st.avgWords.toLocaleString("fr-FR",{maximumFractionDigits:1})}</div><div class="stat-lbl">Mots par partie</div></div>
-    <div class="stat-card stat-wide"><div class="stat-val stat-word" style="font-size:${st.longest.length>16?14:st.longest.length>12?17:22}px">${st.longest||"—"}</div><div class="stat-lbl">Mot le plus long${st.longest?` · ${st.longest.length} lettres`:""}</div></div>
+    <div class="stat-card stat-wide"><div class="stat-val stat-word" style="font-size:${st.longest.length>16?14:st.longest.length>12?17:22}px">${esc(st.longest)||"—"}</div><div class="stat-lbl">Mot le plus long${st.longest?` · ${st.longest.length} lettres`:""}</div></div>
     <div class="stat-card"><div class="stat-val">${fmt(st.days)}</div><div class="stat-lbl">Jours de jeu</div></div>
     <div class="stat-card"><div class="stat-val">${fmt(st.streak)}</div><div class="stat-lbl">Record de jours d'affilée</div></div>
     <div class="stat-card"><div class="stat-val">${fmt(st.dailyCount)}</div><div class="stat-lbl">POP du jour joués</div></div>
@@ -201,7 +206,7 @@ async function renderProfileModal() {
     gameDetailStore["game_"+i]=g;
     return `<div class="history-item" style="cursor:pointer;" onclick="openGameDetail('game_${i}')">
       <div class="history-left"><div class="history-score">${g.score} pts</div>
-      <div class="history-meta">${g.word_count||0} mot${(g.word_count||0)>1?"s":""} · ${g.level||""}</div></div>
+      <div class="history-meta">${g.word_count||0} mot${(g.word_count||0)>1?"s":""} · ${esc(g.level)}</div></div>
       <div class="history-right"><div class="history-level">${icon}</div>
       <div class="history-date">${date}</div><div style="font-size:9px;color:var(--dim);margin-top:2px;">voir →</div></div>
     </div>`;
@@ -308,10 +313,10 @@ function renderWordsModal() {
         const shown = anagramOpen.has(w) ? sorted : sorted.slice(0, ANAGRAM_SHOWN);
         const more = sorted.length - shown.length;
         ana = `<div class="wf-ana"><span class="wf-ana-lbl">Anagrammes</span>${shown.map(x =>
-          `<span class="wf-ana-chip${st.freq.has(x) ? " used" : ""}">${x}</span>`).join("")}${more > 0 ? `<button class="wf-ana-more" onclick="openAnagrams('${w}')">+${more}</button>` : ""}</div>`;
+          `<span class="wf-ana-chip${st.freq.has(x) ? " used" : ""}">${esc(x)}</span>`).join("")}${more > 0 ? `<button class="wf-ana-more" data-w="${esc(w)}" onclick="openAnagrams(this.dataset.w)">+${more}</button>` : ""}</div>`;
       }
     }
-    return `<div class="wf-row-wrap"><div class="wf-row"><span class="wf-rank">${i + 1}</span><span class="wf-word">${w}</span><span class="wf-count">×${n}</span></div>${ana}</div>`;
+    return `<div class="wf-row-wrap"><div class="wf-row"><span class="wf-rank">${i + 1}</span><span class="wf-word">${esc(w)}</span><span class="wf-count">×${n}</span></div>${ana}</div>`;
   }).join("");
   const rest = list.length - WORDS_SHOWN;
   document.getElementById("words-content").innerHTML = `
@@ -439,6 +444,8 @@ function checkEditPseudo() {
   const val=input.value.trim();
   save.disabled=true;
   if (val.length<3) { input.className="edit-input"; status.textContent=val.length>0?"3 car. minimum":""; status.className="edit-status taken"; return; }
+  if (val.length>30) { input.className="edit-input taken"; status.textContent="30 car. maximum"; status.className="edit-status taken"; return; }
+  if (PSEUDO_INTERDIT.test(val)) { input.className="edit-input taken"; status.textContent="Caractères non autorisés : < > \" ' ` & \\"; status.className="edit-status taken"; return; }
   if (val===userProfile?.pseudo) { input.className="edit-input ok"; status.textContent="Pseudo actuel"; status.className="edit-status ok"; return; }
   status.textContent="Vérification…"; status.className="edit-status checking"; input.className="edit-input";
   clearTimeout(editPseudoTimer);
@@ -491,16 +498,16 @@ function openGameDetail(key) {
   const legacyIcons = {"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫","Insane":"🐦‍🔥"};
   const icon = DIFFICULTY.find(d=>d.label===g.level)?.icon || legacyIcons[g.level] || "🎮";
   const words = g.words || [];
-  const modeTag = g.is_daily ? "⭐ POP du jour" : g.level || "";
+  const modeTag = g.is_daily ? "⭐ POP du jour" : esc(g.level);
   document.getElementById("game-detail-content").innerHTML = `
     <div class="detail-header">
       <div style="font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);margin-bottom:6px;">${modeTag} · ${date}</div>
       <div class="detail-score">${g.score}</div>
-      <div class="detail-meta">${icon} ${g.level||""} · ${g.word_count||0} mot${(g.word_count||0)>1?"s":""} trouvé${(g.word_count||0)>1?"s":""}</div>
+      <div class="detail-meta">${icon} ${esc(g.level)} · ${g.word_count||0} mot${(g.word_count||0)>1?"s":""} trouvé${(g.word_count||0)>1?"s":""}</div>
     </div>
     ${words.length > 0
       ? `<div style="font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);margin-bottom:8px;font-weight:700;">Mots trouvés</div>
-         <div class="detail-words">${words.map(w=>`<span class="detail-chip">${w}</span>`).join("")}</div>`
+         <div class="detail-words">${words.map(w=>`<span class="detail-chip">${esc(w)}</span>`).join("")}</div>`
       : `<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Aucun mot enregistré pour cette partie</div>`
     }`;
   closeModal("modal-profile");
