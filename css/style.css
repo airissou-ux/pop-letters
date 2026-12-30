@@ -794,3 +794,38 @@ body.calm *, body.calm *::before, body.calm *::after{animation-duration:.01ms !i
 body.calm .bonus-badge{animation:none !important;transform:translate(-50%,-50%);opacity:1;}
 
 .about-text a{color:var(--sky);text-decoration:underline;text-underline-offset:2px;}
+
+/* ══════════════════════════════════
+   AMIS ET MES DUELS
+══════════════════════════════════ */
+#modal-duel .modal-sheet,#modal-friends .modal-sheet{max-height:90vh;overflow-y:auto;}
+.duel-actions{display:flex;flex-direction:column;gap:8px;margin-bottom:6px;}
+.duel-action{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:14px;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;}
+.duel-action strong{display:block;font-size:15px;}
+.duel-action small{display:block;font-size:11px;color:var(--dim);margin-top:2px;}
+.duel-action-icon{font-size:22px;width:28px;text-align:center;}
+.duel-hint{font-size:13px;color:var(--dim);margin-bottom:12px;line-height:1.5;}
+.duel-hint strong{color:var(--text);}
+.duel-list{display:flex;flex-direction:column;}
+.duel-row,.friend-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 4px;background:none;border:none;
+  border-top:1px solid var(--border);color:var(--text);font-family:inherit;text-align:left;}
+.duel-row{cursor:pointer;}
+.duel-list > :first-child{border-top:none;}
+.duel-row-emoji{font-size:24px;width:30px;text-align:center;flex-shrink:0;}
+.duel-row-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.duel-row-name{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.duel-row-status{font-size:11px;color:var(--dim);margin-top:2px;}
+.duel-row-score{font-family:var(--font-title);font-weight:900;font-size:14px;color:var(--dim);white-space:nowrap;}
+.duel-row-score.win{color:var(--lime);} .duel-row-score.lose{color:var(--coral);} .duel-row-score.tie{color:var(--amber);}
+.duel-new{margin-left:6px;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:6px;
+  background:var(--coral);color:#fff;vertical-align:2px;}
+.duel-empty{font-size:12px;color:var(--dim);padding:6px 4px 10px;line-height:1.5;}
+.duel-record{text-align:center;font-size:12px;color:var(--dim);margin:-4px 0 12px;}
+.btn-link{display:block;margin:12px auto 0;background:none;border:none;color:var(--dim);font-family:inherit;font-size:13px;
+  font-weight:700;cursor:pointer;padding:8px;}
+.friend-add{margin-bottom:4px;}
+.friend-btn{flex-shrink:0;padding:8px 11px;border-radius:10px;border:none;background:var(--sky);color:#fff;font-family:inherit;
+  font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;}
+.friend-btn.ghost{background:none;border:1px solid var(--border);color:var(--dim);}
+.friend-tag{flex-shrink:0;font-size:11px;color:var(--dim);font-weight:700;}
