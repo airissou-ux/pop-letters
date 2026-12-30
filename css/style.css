@@ -928,3 +928,23 @@ body.calm .bonus-badge{animation:none !important;transform:translate(-50%,-50%);
 #mistakes.aca-focus{padding:4px 6px;margin:-4px -6px;}
 .modal-title .emo{-webkit-text-fill-color:initial;}
 .aca-clue{color:#E6D4FF;}
+
+/* Académie : mémos de mots, tuiles et lexique */
+.aca-words{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0 2px;}
+.aca-words .word-chip{font-size:12.5px;}
+.aca-note{font-size:12.5px;color:rgba(240,240,255,.7);line-height:1.5;margin-top:10px;}
+.aca-note strong{color:var(--amber);}
+.aca-tile{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;
+  background:#fff;color:#1A1A2E;font-family:var(--font-letter);font-weight:900;font-size:20px;line-height:1;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);-webkit-text-fill-color:#1A1A2E;}
+.aca-tile.big{width:58px;height:58px;border-radius:14px;font-size:34px;}
+.aca-lex-link{display:block;width:100%;margin-top:14px;padding:12px;border-radius:12px;background:transparent;
+  border:1.5px solid rgba(123,47,190,.45);color:#D9B8FF;font-family:var(--font-ui);font-size:13px;font-weight:800;cursor:pointer;}
+.aca-lex-link:hover{border-color:var(--violet);color:#fff;}
+.lex-block{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px 12px 14px;margin-top:10px;}
+.lex-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.lex-title{font-family:var(--font-title);font-size:16px;font-weight:900;color:var(--amber);}
+.lex-lbl{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-top:10px;}
+.lex-block .aca-words{justify-content:flex-start;margin-top:6px;}
+.lex-block .aca-note{margin-top:8px;font-size:12px;}
+.aca-btn.tall{height:44px;line-height:1.15;white-space:normal;}
