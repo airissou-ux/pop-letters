@@ -51,16 +51,7 @@ function openFromMenu(id, alreadyClosed) {
   openModal(id);
 }
 
-// ── AMIS (contenu complet à la livraison suivante) ──
-function openFriendsModal() {
-  document.getElementById("friends-content").innerHTML = `
-    <div class="soon-box">
-      <div class="soon-emoji">👥</div>
-      <p><strong>Les amis arrivent très bientôt.</strong></p>
-      <p>Tu pourras ajouter tes amis par leur pseudo ou par un lien d'invitation, suivre leurs scores et les défier en un geste.</p>
-    </div>`;
-  openModal("modal-friends");
-}
+// ── AMIS : voir friends.js ──
 
 // ── SUCCÈS (contenu complet à la livraison suivante) ──
 function renderAchievements() {
