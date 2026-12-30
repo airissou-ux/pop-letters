@@ -948,3 +948,22 @@ body.calm .bonus-badge{animation:none !important;transform:translate(-50%,-50%);
 .lex-block .aca-words{justify-content:flex-start;margin-top:6px;}
 .lex-block .aca-note{margin-top:8px;font-size:12px;}
 .aca-btn.tall{height:44px;line-height:1.15;white-space:normal;}
+/* Lexique complet : onglets par lettre et liste dense */
+.lex-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 4px;}
+.lex-tab{width:36px;height:36px;border-radius:9px;border:1.5px solid var(--border);background:var(--surface2);
+  color:var(--text);font-family:var(--font-letter);font-weight:900;font-size:16px;cursor:pointer;}
+.lex-tab.wide{width:auto;padding:0 10px;font-family:var(--font-ui);font-size:12px;font-weight:800;}
+.lex-tab.on{background:#fff;color:#1A1A2E;border-color:#fff;}
+.lex-all{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px;}
+.lex-all a{text-decoration:none;display:block;font-family:var(--font-letter);font-size:12px;font-weight:800;letter-spacing:.05em;color:var(--sky);
+  background:rgba(0,180,216,.07);border-radius:6px;padding:4px 0;text-align:center;}
+.lex-more{display:block;width:100%;margin-top:12px;padding:10px;border-radius:10px;background:transparent;
+  border:1.5px dashed rgba(0,180,216,.35);color:var(--sky);font-family:var(--font-ui);font-size:12.5px;font-weight:800;cursor:pointer;}
+.lex-more::after{content:" ▾";}
+.lex-more.open::after{content:" ▴";}
+.lex-block .hidden{display:none;}
+.lex-tabs{flex-wrap:nowrap;gap:4px;}
+.lex-tab{flex:1 1 0;min-width:0;width:auto;height:36px;padding:0;}
+.lex-tab.wide{flex:0 0 auto;padding:0 9px;}
+.lex-block .word-chip a{color:inherit;text-decoration:none;}
+.lex-all a:active,.lex-block .word-chip:active{background:rgba(0,180,216,.25);}
