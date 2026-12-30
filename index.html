@@ -102,6 +102,14 @@
     <button class="nav-btn" onclick="openFriendsModal()" style="position:relative;"><span class="nav-icon">👥</span><span class="nav-lbl">Amis</span><span class="nav-badge" data-badge="friends"></span></button>
     <button class="nav-btn" onclick="openMoreMenu()" style="position:relative;"><span class="nav-icon nav-more-icon">•••</span><span class="nav-lbl">Plus</span><span class="nav-badge" data-badge="more"></span></button>
   </div>
+  <!-- Académie : bandeau du coach, à la place de la barre du bas -->
+  <div class="aca-coach" id="aca-coach">
+    <div class="aca-coach-main">
+      <div class="aca-coach-step" id="aca-step"></div>
+      <div class="aca-coach-text" id="aca-text"></div>
+    </div>
+    <div class="aca-coach-btns" id="aca-btns"></div>
+  </div>
 </div>
 
 <div class="screen" id="gameover">
@@ -160,10 +168,11 @@
       <div class="tuto-icon">🐌</div>
       <div class="tuto-title">Choisis ton niveau</div>
       <div class="tuto-text">
-        🐌 <strong>Prudent</strong> — 1 carte / 5s<br>
-        🐢 <strong>Tranquille</strong> — 1 carte / 4s<br>
-        🐟 <strong>Vif</strong> — 1 carte / 3s<br>
-        🐎 <strong>Rapide</strong> — 1 carte / 2s<br><br>
+        🦉 <strong>Académie</strong> : apprendre pas à pas, sans chrono<br>
+        🐌 <strong>Prudent</strong> : 1 carte / 5s<br>
+        🐢 <strong>Cool</strong> : 1 carte / 4s<br>
+        🐟 <strong>Vif</strong> : 1 carte / 3s<br>
+        🐎 <strong>Rapide</strong> : 1 carte / 2s<br><br>
         Dictionnaire maison, fondé sur les lexiques ouverts Morphalou (ATILF-CNRS) et Grammalecte.
       </div>
     </div>
@@ -403,6 +412,32 @@
   </div>
 </div>
 
+<!-- ACADÉMIE : fiches -->
+<div id="aca-fiche" class="hidden">
+  <div class="tuto-box">
+    <div class="aca-fiche-body">
+      <div class="aca-fiche-kicker" id="aca-fiche-kicker"></div>
+      <div class="tuto-icon" id="aca-fiche-icon">🦉</div>
+      <div class="tuto-title" id="aca-fiche-title"></div>
+      <div class="tuto-text" id="aca-fiche-text"></div>
+    </div>
+    <div class="tuto-nav">
+      <button class="tuto-skip" id="aca-fiche-skip">Quitter</button>
+      <button class="tuto-next" id="aca-fiche-next">Suivant →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ACADÉMIE : sommaire -->
+<div class="modal-overlay hidden" id="modal-academy">
+  <div class="modal-sheet" style="position:relative;max-height:90vh;overflow-y:auto;">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('modal-academy')">✕</button>
+    <div class="modal-title"><span class="emo">🦉</span> Académie</div>
+    <div id="academy-content"></div>
+  </div>
+</div>
+
 <!-- MODAL DUEL -->
 <div class="modal-overlay hidden" id="modal-duel">
   <div class="modal-sheet" style="position:relative;">
@@ -449,6 +484,7 @@
 <script src="js/menu.js"></script>
 <script src="js/friends.js"></script>
 <script src="js/duel.js"></script>
+<script src="js/academy.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
