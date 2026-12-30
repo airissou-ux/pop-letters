@@ -534,8 +534,9 @@ async function deleteAccount() {
   if(!currentUser) return;
   const btn=document.querySelector(".btn-delete-confirm"); if(btn){btn.disabled=true;btn.textContent="…";}
   try {
-    await sb.from("games").delete().eq("user_id",currentUser.id);
-    await sb.from("profiles").delete().eq("id",currentUser.id);
+    // Supprime d'un coup parties, duels, profil et compte de connexion (fonction côté base)
+    const { error } = await sb.rpc("delete_my_account");
+    if (error) throw error;
     await sb.auth.signOut();
     currentUser=null; userProfile=null;
     updateProfileUI(); closeModal("modal-profile");
