@@ -621,6 +621,38 @@ button.stat-card{font:inherit;color:inherit;width:100%;}
 .wf-count{font-family:var(--font-title);font-weight:900;font-size:15px;color:var(--amber);font-variant-numeric:tabular-nums;}
 .wf-more{text-align:center;font-size:12px;color:var(--dim);padding:12px 0 0;}
 
+/* Anagrammes */
+.wf-row-wrap{border-top:1px solid var(--border);}
+.wf-row-wrap .wf-row{border-top:none;}
+.wf-ana{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:0 4px 10px 38px;}
+.wf-ana-lbl{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:700;margin-right:2px;}
+.wf-ana-chip{background:var(--surface2);border:1px solid rgba(6,214,160,.35);border-radius:7px;
+  font-family:var(--font-letter);font-size:11px;font-weight:800;padding:2px 7px;color:var(--lime);letter-spacing:.04em;}
+.wf-ana-chip.used{border-color:var(--border);color:var(--dim);}
+.wf-ana-more{background:none;border:1px dashed var(--border);border-radius:7px;padding:2px 7px;font-family:inherit;font-size:11px;color:var(--dim);font-weight:700;cursor:pointer;}
+.wf-ana-none{font-size:11px;color:var(--dim);font-style:italic;}
+.wf-legend{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--dim);padding:14px 0 0;}
+
+/* Progression */
+.progress-box{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px 12px 14px;margin-bottom:16px;}
+.pg-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px;}
+.pg-chips::-webkit-scrollbar{display:none;}
+.pg-chip{flex:0 0 auto;background:none;border:1px solid var(--border);border-radius:14px;padding:5px 11px;
+  font-family:inherit;font-size:11px;font-weight:700;color:var(--dim);cursor:pointer;}
+.pg-chip.active{border-color:var(--amber);color:var(--amber);}
+.pg-svg{width:100%;height:auto;display:block;}
+.pg-grid{stroke:rgba(255,255,255,.08);stroke-width:1;}
+.pg-ylbl{fill:var(--dim);font-size:9px;text-anchor:end;font-family:var(--font-ui);}
+.pg-xlbl{fill:var(--dim);font-size:9px;font-family:var(--font-ui);}
+.pg-line{fill:none;stroke:var(--amber);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;}
+.pg-dot{fill:var(--surface2);stroke:var(--amber);stroke-width:2;}
+.pg-dot.sel{fill:var(--amber);}
+.pg-hit{fill:transparent;cursor:pointer;}
+.pg-caption{font-size:12px;color:var(--text);margin-top:6px;line-height:1.4;}
+.pg-caption strong{color:var(--amber);}
+.pg-trend{font-size:10px;color:var(--dim);margin-top:4px;letter-spacing:.04em;}
+.pg-empty{font-size:12px;color:var(--dim);text-align:center;padding:18px 8px;}
+
 /* Indicateur duel actif */
 .duel-indicator{position:absolute;top:-3px;right:-3px;width:10px;height:10px;
   border-radius:50%;background:var(--lime);border:2px solid var(--bg);display:none;}
