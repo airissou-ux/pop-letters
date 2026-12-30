@@ -240,6 +240,24 @@ body{display:flex;flex-direction:column;align-items:center;}
   color:var(--sky);letter-spacing:.06em;text-transform:uppercase;}
 .word-empty{color:var(--dim);font-size:11px;margin:auto;letter-spacing:.08em;}
 
+/* Écran de jeu à hauteur fixe : la liste des mots défile, la grille ne bouge jamais */
+#game.screen{height:100vh;height:100dvh;min-height:0;overflow:hidden;box-sizing:border-box;}
+#game > *{flex-shrink:0;}
+#game > .word-panel{flex:1 1 auto;min-height:72px;display:flex;flex-direction:column;}
+#game .word-tabs{flex-shrink:0;}
+#game .word-list{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+/* Sur les écrans peu hauts, la grille se réduit un peu pour laisser au moins trois lignes de mots */
+#game > .grid-wrap{align-self:center;width:clamp(260px, calc((100vh - 446px) * 1.25), 100%);width:clamp(260px, calc((100dvh - 446px) * 1.25), 100%);}
+@media (max-height:620px){
+  #game.screen{padding:8px 14px 8px;}
+  #game .game-header{padding:2px 0 6px;margin-bottom:6px;}
+  #game > .word-panel{margin-bottom:6px;}
+  #game > .grid-wrap{margin-bottom:6px;width:clamp(240px, calc((100vh - 390px) * 1.25), 100%);width:clamp(240px, calc((100dvh - 390px) * 1.25), 100%);}
+  #game .input-area{gap:5px;margin-bottom:4px;}
+  #game .word-display{min-height:42px;padding:8px 14px;font-size:19px;}
+  #game .btn-validate{padding:9px;}
+}
+
 /* ── GRID ── */
 .grid-wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;margin-bottom:10px;}
 .card{aspect-ratio:1;cursor:pointer;perspective:700px;position:relative;}
