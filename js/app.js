@@ -115,7 +115,7 @@ function buildSplash() {
   DIFFICULTY.forEach((d, i) => {
     const btn = document.createElement("button");
     btn.className = "diff-btn" + (i===state.diffIdx?" sel":"");
-    btn.innerHTML = `<span>${d.icon}</span><span>${d.label}</span><span class="spd">1 carte / ${d.ms/1000}s</span>`;
+    btn.innerHTML = `<span>${d.icon}</span><span>${d.name}</span><span class="spd">1 carte / ${d.ms/1000}s</span>`;
     btn.onclick = () => {
       state.diffIdx = i;
       document.querySelectorAll(".diff-btn").forEach(b => b.classList.remove("sel"));
@@ -165,7 +165,7 @@ function startGame() {
   setTimeout(() => { first5.forEach(i => flipCard(i)); }, 50);
 
   // Mode POP du jour : vitesse progressive selon le score
-  // 0-99 pts → Slow (5s), 100-199 → Cool (4s), 200-299 → Sharp (3s), 300+ → Fast (2s)
+  // 0-99 pts → Prudent (5s), 100-199 → Tranquille (4s), 200-299 → Vif (3s), 300+ → Rapide (2s)
   function getDailyMs() {
     if (!isDailyMode) return DIFFICULTY[state.diffIdx].ms;
     if (state.score >= 300) return 2000; // Fast
@@ -190,7 +190,7 @@ function startGame() {
       const iconEl = document.getElementById("diff-icon");
       const nameEl = document.getElementById("diff-name");
       if (iconEl) iconEl.textContent = phase.icon;
-      if (nameEl) nameEl.textContent = phase.label;
+      if (nameEl) nameEl.textContent = levelName(phase.label);
     }
     state.intervalId = setTimeout(runInterval, ms);
   }

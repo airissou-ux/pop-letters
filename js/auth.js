@@ -233,12 +233,12 @@ async function renderHistoryModal() {
   if (!games.length) { hl.innerHTML='<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Aucune partie</div>'; return; }
   const legacyIcons={"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫","Insane":"🐦‍🔥"};
   hl.innerHTML=games.map((g,i)=>{
-    const icon=g.is_daily ? "⭐" : (DIFFICULTY.find(d=>d.label===g.level)?.icon||legacyIcons[g.level]||"🎮");
+    const icon=g.is_daily ? POP_MINI : (DIFFICULTY.find(d=>d.label===g.level)?.icon||legacyIcons[g.level]||"🎮");
     const date=new Date(g.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
     gameDetailStore["game_"+i]=g;
     return `<div class="history-item" style="cursor:pointer;" onclick="openGameDetail('game_${i}')">
       <div class="history-left"><div class="history-score">${num(g.score)} pts</div>
-      <div class="history-meta">${g.word_count||0} mot${(g.word_count||0)>1?"s":""} · ${g.is_daily?"POP du jour":esc(g.level)}</div></div>
+      <div class="history-meta">${g.word_count||0} mot${(g.word_count||0)>1?"s":""} · ${g.is_daily?"POP du jour":esc(levelName(g.level))}</div></div>
       <div class="history-right"><div class="history-level">${icon}</div>
       <div class="history-date">${date}</div><div style="font-size:9px;color:var(--dim);margin-top:2px;">voir →</div></div>
     </div>`;
@@ -397,10 +397,10 @@ let progressMode = "all";
 let progressPoint = null;
 const PROGRESS_MODES = [
   { k: "all",   label: "Tout",        test: () => true },
-  { k: "Slow",  label: "Slow",        test: g => !g.is_daily && g.level === "Slow" },
-  { k: "Cool",  label: "Cool",        test: g => !g.is_daily && g.level === "Cool" },
-  { k: "Sharp", label: "Sharp",       test: g => !g.is_daily && g.level === "Sharp" },
-  { k: "Fast",  label: "Fast",        test: g => !g.is_daily && g.level === "Fast" },
+  { k: "Slow",  label: "Prudent",      test: g => !g.is_daily && g.level === "Slow" },
+  { k: "Cool",  label: "Tranquille",      test: g => !g.is_daily && g.level === "Cool" },
+  { k: "Sharp", label: "Vif",         test: g => !g.is_daily && g.level === "Sharp" },
+  { k: "Fast",  label: "Rapide",      test: g => !g.is_daily && g.level === "Fast" },
   { k: "daily", label: "POP du jour", test: g => g.is_daily },
 ];
 function setProgressMode(k) { progressMode = k; progressPoint = null; renderProgress(); }
@@ -529,12 +529,12 @@ function openGameDetail(key) {
   const legacyIcons = {"Moon":"🌙","Star":"⭐","Comet":"☄️","Nova":"🌟","Supernova":"💫","Insane":"🐦‍🔥"};
   const icon = DIFFICULTY.find(d=>d.label===g.level)?.icon || legacyIcons[g.level] || "🎮";
   const words = g.words || [];
-  const modeTag = g.is_daily ? "⭐ POP du jour" : esc(g.level);
+  const modeTag = g.is_daily ? "POP du jour" : esc(levelName(g.level));
   document.getElementById("game-detail-content").innerHTML = `
     <div class="detail-header">
       <div style="font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);margin-bottom:6px;">${modeTag} · ${date}</div>
       <div class="detail-score">${g.score}</div>
-      <div class="detail-meta">${icon} ${esc(g.level)} · ${g.word_count||0} mot${(g.word_count||0)>1?"s":""} trouvé${(g.word_count||0)>1?"s":""}</div>
+      <div class="detail-meta">${g.is_daily ? POP_MINI + " du jour" : icon + " " + esc(levelName(g.level))} · ${g.word_count||0} mot${(g.word_count||0)>1?"s":""} trouvé${(g.word_count||0)>1?"s":""}</div>
     </div>
     ${words.length > 0
       ? `<div style="font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);margin-bottom:8px;font-weight:700;">Mots trouvés</div>

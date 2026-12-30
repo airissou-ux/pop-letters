@@ -171,7 +171,7 @@ function startDailyInterval() {
     const iconEl = document.getElementById("diff-icon");
     const nameEl = document.getElementById("diff-name");
     if (iconEl) iconEl.textContent = p.icon;
-    if (nameEl) nameEl.textContent = p.label;
+    if (nameEl) nameEl.textContent = levelName(p.label);
   }
   function tick() {
     if (state.screen !== "game" || !isDailyMode) return;
@@ -213,7 +213,7 @@ function renderShareModal() {
   const words = lastGameResult?.wordCount || state.wordList?.length || 0;
   const icon  = DIFFICULTY.find(d=>d.label===level)?.icon||"🌙";
   const dateStr = new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"long"});
-  const modeTag = isDailyMode?"⭐ POP du jour":isDuelMode?"⚔️ Duel":level;
+  const modeTag = isDailyMode?"POP du jour":isDuelMode?"⚔️ Duel":levelName(level);
   const url = "https://airissou-ux.github.io/pop-letters/";
 
   document.getElementById("share-preview").innerHTML = `
@@ -224,9 +224,9 @@ function renderShareModal() {
     </div>
     <div style="font-size:10px;letter-spacing:.25em;color:rgba(255,255,255,.4);margin-bottom:8px;">${modeTag} · ${dateStr}</div>
     <div class="share-preview-score">${score}</div>
-    <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:4px;">pts · ${words} mot${words>1?"s":""} · ${icon} ${level}</div>`;
+    <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:4px;">pts · ${words} mot${words>1?"s":""} · ${icon} ${levelName(level)}</div>`;
 
-  const txt = encodeURIComponent(`🎮 POP LETTERS ${isDailyMode?"(POP du jour)":""}\n${score} pts · ${words} mots · ${icon} ${level}\n${dateStr}\n\n👉 ${url}`);
+  const txt = encodeURIComponent(`🎮 POP LETTERS ${isDailyMode?"(POP du jour)":""}\n${score} pts · ${words} mots · ${icon} ${levelName(level)}\n${dateStr}\n\n👉 ${url}`);
 
   document.getElementById("share-btns").innerHTML = `
     <button class="share-btn" onclick="shareNative('${txt}')"><span class="share-btn-icon">📤</span>Partager via…</button>
@@ -267,12 +267,17 @@ const LETTER_POOL = [
   ...Array(1).fill("Y"), ...Array(1).fill("Z"),
 ];
 
+// label : clé enregistrée en base (ne pas modifier) · name : nom affiché
 const DIFFICULTY = [
-  { label:"Slow",   icon:"🐌",    ms:5000 },
-  { label:"Cool",   icon:"🐢",    ms:4000 },
-  { label:"Sharp",  icon:"🐟",    ms:3000 },
-  { label:"Fast",   icon:"🐎",    ms:2000 },
+  { label:"Slow",   name:"Prudent",    icon:"🐌",    ms:5000 },
+  { label:"Cool",   name:"Tranquille", icon:"🐢",    ms:4000 },
+  { label:"Sharp",  name:"Vif",        icon:"🐟",    ms:3000 },
+  { label:"Fast",   name:"Rapide",     icon:"🐎",    ms:2000 },
 ];
+// Nom français d'un niveau à partir de sa clé enregistrée
+function levelName(key) { return DIFFICULTY.find(d => d.label === key)?.name || key || ""; }
+// Les trois tuiles POP du logo, en miniature
+const POP_MINI = '<span class="pop-mini"><i>P</i><i>O</i><i>P</i></span>';
 
 // Super bonus : grille vidée de toutes ses lettres en cours de partie
 const SUPER_BONUS = 100;

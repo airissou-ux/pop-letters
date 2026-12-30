@@ -1,7 +1,7 @@
 function renderGame() {
   const d = DIFFICULTY[state.diffIdx];
   document.getElementById("diff-icon").textContent = d.icon;
-  document.getElementById("diff-name").textContent = d.label;
+  document.getElementById("diff-name").textContent = d.name;
   renderMistakes();
   renderScore();
   renderWordPanel();
@@ -152,7 +152,7 @@ function renderGameOver(reason) {
   document.getElementById("go-title").textContent = reason==="mistakes" ? "3 FAUTES !" : "GRILLE PLEINE";
   document.getElementById("go-score").textContent = total;
   const d = DIFFICULTY[state.diffIdx];
-  document.getElementById("go-level").textContent = d.icon + " " + d.label;
+  document.getElementById("go-level").textContent = d.icon + " " + d.name;
 
   // Mini-grille : snapshot de l'état final
   const goGrid = document.getElementById("go-grid");

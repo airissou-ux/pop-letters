@@ -109,7 +109,7 @@ function duelRow(d) {
   return `<button class="duel-row" data-id="${esc(d.id)}" onclick="duelRowClick(this.dataset.id)">
     <span class="duel-row-emoji">${s.oppId ? esc(s.oppEmoji) : "🔗"}</span>
     <span class="duel-row-main"><span class="duel-row-name">${s.oppId ? esc(s.oppPseudo) : "Défi par code"}${isNew ? '<span class="duel-new">nouveau</span>' : ""}</span>
-      <span class="duel-row-status">${lv.icon} ${lv.label} · ${status}</span></span>
+      <span class="duel-row-status">${lv.icon} ${lv.name} · ${status}</span></span>
     ${right}<span class="more-chev">›</span></button>`;
 }
 
@@ -161,7 +161,7 @@ function startCreateDuel(opponent) {
   const levelOptions = DIFFICULTY.map((d, i) =>
     `<div class="duel-level-opt" data-idx="${i}" onclick="selectDuelLevel(${i})">
       <span class="duel-level-icon">${d.icon}</span>
-      <span class="duel-level-name">${d.label}</span>
+      <span class="duel-level-name">${d.name}</span>
       <span class="duel-level-speed">1 carte / ${d.ms / 1000}s</span>
     </div>`).join("");
   document.getElementById("duel-content").innerHTML = `
@@ -211,7 +211,7 @@ async function createDuel() {
     <div class="duel-code-display">
       <div class="soon-emoji">⚔️</div>
       <div style="font-size:15px;margin-top:6px;">Défi envoyé à <strong>${esc(pendingOpponent.pseudo)}</strong></div>
-      <div class="duel-code-hint">Niveau ${lv.icon} ${lv.label} · valable ${DUEL_DAYS} jours<br>Il le trouvera dans son menu Duel.</div>
+      <div class="duel-code-hint">Niveau ${lv.icon} ${lv.name} · valable ${DUEL_DAYS} jours<br>Il le trouvera dans son menu Duel.</div>
     </div>
     <button class="duel-join-btn" style="background:linear-gradient(135deg,var(--coral),var(--amber));"
       data-id="${esc(data.id)}" onclick="closeModal('modal-duel');launchDuelGame(this.dataset.id,${num(data.seed)},${hostLevelIdx})">🚀 JOUER MA PARTIE</button>
@@ -219,7 +219,7 @@ async function createDuel() {
     <div class="duel-code-display">
       <div style="font-size:12px;color:var(--dim);margin-bottom:8px;letter-spacing:.1em;">CODE DÉFI</div>
       <div class="duel-code">${esc(code)}</div>
-      <div class="duel-code-hint">Niveau ${lv.icon} ${lv.label} · valable ${DUEL_DAYS} jours</div>
+      <div class="duel-code-hint">Niveau ${lv.icon} ${lv.name} · valable ${DUEL_DAYS} jours</div>
     </div>
     <button class="duel-join-btn" onclick="shareDuelCode('${esc(code)}')">📤 Partager le défi</button>
     <button class="duel-join-btn" style="margin-top:8px;background:linear-gradient(135deg,var(--coral),var(--amber));"
@@ -279,7 +279,7 @@ function renderDuelConfirm(d, viaCode) {
     <div class="duel-code-display">
       <div class="soon-emoji">⚔️</div>
       <div style="font-size:15px;margin-top:6px;">${who}</div>
-      <div class="duel-code-hint">Niveau imposé : ${lv.icon} ${lv.label}<br>${oppState}${left ? `<br>${left}` : ""}</div>
+      <div class="duel-code-hint">Niveau imposé : ${lv.icon} ${lv.name}<br>${oppState}${left ? `<br>${left}` : ""}</div>
     </div>
     <div class="duel-hint" style="margin-top:12px;">La partie démarre dès que tu appuies sur le bouton. Une seule partie possible pour ce défi.</div>
     <button class="duel-join-btn" style="margin-top:4px;background:linear-gradient(135deg,var(--coral),var(--amber));" onclick="confirmDuelPlay()">🚀 Lancer la partie maintenant</button>
@@ -390,7 +390,7 @@ async function showDuelResult(id) {
     const d = detail || {};
     return `<div class="duel-col${winner ? " duel-col-win" : ""}">
       <div class="duel-col-header">${esc(pseudo)}${!isOpponent ? " (toi)" : ""}</div>
-      <div class="duel-col-level">${DIFFICULTY.find(x => x.label === level)?.icon || "🎮"} ${esc(level)}</div>
+      <div class="duel-col-level">${DIFFICULTY.find(x => x.label === level)?.icon || "🎮"} ${esc(levelName(level))}</div>
       <div class="duel-col-score">${num(score)} pts</div>
       <div class="duel-col-detail">
         <div class="duel-detail-row"><span>Lettres</span><span>${num(d.base)} pts</span></div>
