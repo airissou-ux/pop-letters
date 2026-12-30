@@ -17,7 +17,17 @@
 //  Grilles : 20 caractères, « . » pour une case vide.
 
 let isAcademyMode = false;
-const ACA = { ch: null, step: 0, phase: 0, solved: false };
+const ACA = { ch: null, step: 0, phase: 0, solved: false, clueShown: false };
+
+// Typographie française : espaces insécables dans les guillemets et devant ! ? : ;
+// (évite qu'un « » » ou un « ! » se retrouve seul en début de ligne)
+function acaTypo(html) {
+  return String(html)
+    .replace(/« /g, "«\u00A0").replace(/ »/g, "\u00A0»")
+    .replace(/ ([!?:;])/g, "\u00A0$1")
+    .replace(/(\d) (?=[A-Za-zÀ-ÿ])/g, "$1\u00A0");
+}
+function acaToast(msg) { showToast(acaTypo(msg)); }
 
 const ACA_CHAPTERS = [
   {
@@ -74,7 +84,8 @@ const ACA_CHAPTERS = [
         html: `Un mot de 5 lettres rapporte 5 points. Un mot de 10 lettres en rapporte <strong>20</strong> avec son bonus, et libère deux fois plus de cases.<br><br>Le meilleur filon pour allonger ses mots ? <strong>La conjugaison.</strong>` },
       { t: "ex", grid: "R.ETHB...AF....U.N.C",
         phases: [
-          { task: `Commence par repérer l'<b>infinitif</b> : un verbe de 7 lettres se cache dans la grille.`, valid: "CHANTER" },
+          { task: `Commence par repérer l'<b>infinitif</b> : un verbe de 7 lettres se cache dans la grille.`, valid: "CHANTER",
+            clue: `Un verbe de 7 lettres : ce que font le rossignol au printemps et la chorale le dimanche.` },
         ],
         ok: `<b>CHANTER</b>, 7 lettres. Voyons jusqu'où ce verbe peut nous mener…` },
       { t: "ex", grid: "..NONRUT.A.CH..L..ES",
@@ -101,7 +112,8 @@ const ACA_CHAPTERS = [
         html: `Pense aussi au <strong>E</strong> du féminin et au <strong>S</strong> du pluriel :<br><br>VERT devient <strong>VERTE</strong>, puis <strong>VERTES</strong>.<br>Un mot de 4 lettres, refusé, devient un mot de 6 lettres !` },
       { t: "ex", grid: ".U.E.VP..OT..SE...R.",
         phases: [
-          { task: `Trouve une <b>couleur</b> au féminin pluriel : un mot de 6 lettres.`, valid: "VERTES" },
+          { task: `Trouve une <b>couleur</b> au féminin pluriel : un mot de 6 lettres.`, valid: "VERTES",
+            clue: `La couleur des prairies, à accorder avec « des feuilles ».` },
         ],
         ok: `<b>VERTES</b> : 6 lettres au lieu de 4. Chaque lettre compte !` },
       { t: "fiche", icon: "🃏", title: "Les figures",
@@ -178,7 +190,7 @@ function acaRunStep() {
   if (!step) { acaChapterDone(); return; }
   if (step.t === "fiche") { acaShowFiche(step); return; }
   acaHideFiche();
-  ACA.phase = 0; ACA.solved = false;
+  ACA.phase = 0; ACA.solved = false; ACA.clueShown = false;
   step._wordsBefore = { words: state.wordList.slice(), score: state.score, superBonus: state.superBonus || 0, mistakes: state.mistakes };
   acaLoadGrid(step.grid);
   acaRenderCoach();
@@ -215,6 +227,7 @@ function acaCurrentWord() { return state.selection.map(id => state.grid[id]?.let
 function acaAdvance() {
   const step = ACA.ch.steps[ACA.step];
   ACA.phase++;
+  ACA.clueShown = false;
   if (ACA.phase >= step.phases.length) {
     ACA.solved = true;
     if (step.focus) acaFocus(step.focus);
@@ -231,12 +244,16 @@ function acaRenderCoach() {
   coach.classList.toggle("solved", ACA.solved);
   document.getElementById("aca-step").innerHTML = `<span>Exercice ${exNum} sur ${exList.length}</span><button class="aca-quit" onclick="acaQuit()">Quitter ✕</button>`;
   const ph = acaPhase();
-  document.getElementById("aca-text").innerHTML = ACA.solved ? step.ok : ph.task;
+  const text = ACA.solved ? step.ok
+    : (ph.clue && ACA.clueShown) ? `<span class="aca-clue">💡 ${ph.clue}</span>` : ph.task;
+  document.getElementById("aca-text").innerHTML = acaTypo(text);
   const btns = document.getElementById("aca-btns");
   if (ACA.solved) {
     btns.innerHTML = `<button class="aca-btn go" onclick="acaNext()">Continuer →</button>`;
   } else {
-    btns.innerHTML = `<button class="aca-btn" onclick="acaHint()">💡 Indice</button>`
+    // Avec une définition : le premier indice la donne, les suivants montrent les lettres
+    const hintLbl = ph.clue && ACA.clueShown ? "🔤 Une lettre" : "💡 Indice";
+    btns.innerHTML = `<button class="aca-btn" onclick="acaHint()">${hintLbl}</button>`
       + (ph.empty ? `<button class="aca-btn ghost" onclick="acaRestart()">↺ Recommencer</button>` : "");
   }
 }
@@ -254,7 +271,7 @@ function acaRestart() {
   // Les mots trouvés pendant cet essai sont retirés de la liste
   const before = step._wordsBefore;
   if (before) { state.wordList = before.words.slice(); state.score = before.score; state.superBonus = before.superBonus; state.mistakes = before.mistakes; }
-  ACA.phase = 0; ACA.solved = false;
+  ACA.phase = 0; ACA.solved = false; ACA.clueShown = false;
   acaLoadGrid(step.grid);
   acaRenderCoach();
 }
@@ -281,6 +298,7 @@ function acaHintWord(ph) {
 function acaHint() {
   const ph = acaPhase();
   if (!ph) return;
+  if (ph.clue && !ACA.clueShown) { ACA.clueShown = true; acaRenderCoach(); return; }
   if (ph.clear) { acaPulse(document.getElementById("btn-clear")); return; }
   const cur = acaCurrentWord();
   // Phase « retirer la dernière lettre »
@@ -291,7 +309,7 @@ function acaHint() {
   const target = acaHintWord(ph);
   if (!target) return;
   if (cur.length && !target.startsWith(cur)) {
-    showToast("Efface avec ✕, puis suis les lettres qui clignotent");
+    acaToast("Efface avec ✕, puis suis les lettres qui clignotent");
     acaPulse(document.getElementById("btn-clear"));
     return;
   }
@@ -324,10 +342,10 @@ function academyOnClear() {
 // Avant validation d'un mot existant : true = on laisse le jeu le traiter
 function academyBeforeValidate(word) {
   const ph = acaPhase();
-  if (ACA.solved || !ph) { showToast("Appuie sur « Continuer » pour la suite"); clearSelection(); return false; }
+  if (ACA.solved || !ph) { acaToast("Appuie sur « Continuer » pour la suite"); clearSelection(); return false; }
   if (ph.empty) return true;
   if (ph.valid === word || ph.dup === word) return true;
-  showToast(`« ${word} » existe bien, mais ce n'est pas le mot recherché ici`);
+  acaToast(`« ${word} » existe bien, mais ce n'est pas le mot recherché ici`);
   clearSelection();
   return false;
 }
@@ -344,7 +362,7 @@ function academyAfterValidate(word) {
   if (ph.empty) {
     if (state.grid.every(c => !c.revealed || c.gone)) setTimeout(acaAdvance, 600);
     else if (!acaCanStillWord()) {
-      showToast("Les lettres restantes ne forment plus de mot : recommence !");
+      acaToast("Les lettres restantes ne forment plus de mot : recommence !");
     }
   }
 }
@@ -359,8 +377,8 @@ function acaShowFiche(step) {
   const fiches = ACA.ch.steps.filter(s => s.t === "fiche");
   const box = document.getElementById("aca-fiche");
   document.getElementById("aca-fiche-icon").textContent = step.icon || "🦉";
-  document.getElementById("aca-fiche-title").textContent = step.title;
-  document.getElementById("aca-fiche-text").innerHTML = step.html;
+  document.getElementById("aca-fiche-title").textContent = acaTypo(step.title);
+  document.getElementById("aca-fiche-text").innerHTML = acaTypo(step.html);
   document.getElementById("aca-fiche-kicker").textContent = `${ACA.ch.title} · ${ACA.step + 1} / ${ACA.ch.steps.length}`;
   document.getElementById("aca-fiche-next").textContent = (step.btn || "Suivant") + " →";
   document.getElementById("aca-fiche-next").onclick = acaNext;
@@ -377,12 +395,12 @@ function acaChapterDone() {
   const next = ACA_CHAPTERS.find(c => c.id === ch.id + 1);
   const hasEx = ch.steps.some(s => s.t === "ex");
   document.getElementById("aca-fiche-icon").textContent = "🎓";
-  document.getElementById("aca-fiche-title").textContent = "Chapitre réussi !";
+  document.getElementById("aca-fiche-title").textContent = acaTypo("Chapitre réussi !");
   document.getElementById("aca-fiche-kicker").textContent = `Chapitre ${ch.id} · ${ch.title}`;
-  document.getElementById("aca-fiche-text").innerHTML =
+  document.getElementById("aca-fiche-text").innerHTML = acaTypo(
     `Tu as terminé le chapitre <strong>« ${ch.title} »</strong>.`
     + (hasEx ? `<br>Score de l'entraînement, bonus compris : <strong>${num(state.score + calcBonus(state.wordList).len)} points</strong>.` : "")
-    + (next && next.soon ? `<br><br>Le chapitre suivant, <strong>« ${next.title} »</strong>, arrive très bientôt.` : "");
+    + (next && next.soon ? `<br><br>Le chapitre suivant, <strong>« ${next.title} »</strong>, arrive très bientôt.` : ""));
   const nextBtn = document.getElementById("aca-fiche-next");
   const skip = document.getElementById("aca-fiche-skip");
   skip.textContent = "Sommaire";
