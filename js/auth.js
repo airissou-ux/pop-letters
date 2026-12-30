@@ -138,6 +138,7 @@ async function renderProfileModal() {
     document.getElementById("stats-grid").innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--dim);font-size:13px;">
       <button class="auth-btn" style="font-size:14px;padding:11px;" onclick="closeModal('modal-profile');showScreen('auth')">Se connecter</button></div>`;
     document.getElementById("history-list").innerHTML="";
+    document.getElementById("progress-chart").innerHTML="";
     if(logoutBtn) logoutBtn.style.display="none";
     document.querySelectorAll(".profile-section-title,.profile-action-btn,.delete-confirm").forEach(el=>el.style.display="none");
     return;
@@ -167,11 +168,15 @@ async function renderProfileModal() {
   const hl=document.getElementById("history-list");
   sg.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--dim);font-size:13px;padding:16px;">Chargement des statistiques…</div>';
   hl.innerHTML="";
+  document.getElementById("progress-chart").innerHTML="";
   let all;
   try { all = await fetchAllGames(); }
   catch(e) { sg.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--dim);font-size:13px;padding:16px;">Statistiques indisponibles pour le moment.</div>'; return; }
   const st = computeStats(all);
   profileWordStats = st;
+  profileGames = all;
+  progressMode = "all"; progressPoint = null;
+  renderProgress();
   const fmt = n => n.toLocaleString("fr-FR");
   sg.innerHTML=`
     <div class="stat-card"><div class="stat-val">${fmt(st.total)}</div><div class="stat-lbl">Parties</div></div>
@@ -288,8 +293,26 @@ function renderWordsModal() {
   }).join("");
   const list = entries.filter(([w]) => WORD_TABS[wordsTab].test(w))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fr"));
-  const rows = list.slice(0, WORDS_SHOWN).map(([w, n], i) =>
-    `<div class="wf-row"><span class="wf-rank">${i + 1}</span><span class="wf-word">${w}</span><span class="wf-count">×${n}</span></div>`).join("");
+  // Anagrammes : pour les 5 mots les plus fréquents de chaque longueur (pas dans « Tous »)
+  const withAna = wordsTab > 0 ? list.slice(0, ANAGRAM_TOP).map(([w]) => w) : [];
+  if (withAna.length) computeAnagrams(withAna);
+  const rows = list.slice(0, WORDS_SHOWN).map(([w, n], i) => {
+    let ana = "";
+    if (i < withAna.length) {
+      const a = anagramCache.get(w);
+      if (a === undefined) ana = `<div class="wf-ana wf-ana-none">Anagrammes disponibles une fois le dictionnaire chargé</div>`;
+      else if (!a.length) ana = `<div class="wf-ana wf-ana-none">Aucune anagramme</div>`;
+      else {
+        // d'abord les anagrammes jamais trouvées, puis celles déjà jouées
+        const sorted = a.slice().sort((x, y) => (st.freq.has(x) - st.freq.has(y)) || x.localeCompare(y, "fr"));
+        const shown = anagramOpen.has(w) ? sorted : sorted.slice(0, ANAGRAM_SHOWN);
+        const more = sorted.length - shown.length;
+        ana = `<div class="wf-ana"><span class="wf-ana-lbl">Anagrammes</span>${shown.map(x =>
+          `<span class="wf-ana-chip${st.freq.has(x) ? " used" : ""}">${x}</span>`).join("")}${more > 0 ? `<button class="wf-ana-more" onclick="openAnagrams('${w}')">+${more}</button>` : ""}</div>`;
+      }
+    }
+    return `<div class="wf-row-wrap"><div class="wf-row"><span class="wf-rank">${i + 1}</span><span class="wf-word">${w}</span><span class="wf-count">×${n}</span></div>${ana}</div>`;
+  }).join("");
   const rest = list.length - WORDS_SHOWN;
   document.getElementById("words-content").innerHTML = `
     <div class="modal-title">Tes mots</div>
@@ -297,7 +320,110 @@ function renderWordsModal() {
     <div class="word-tabs wf-tabs">${tabs}</div>
     <div class="wf-head"><span>Les plus fréquents</span><span>Fois</span></div>
     ${rows || '<div style="text-align:center;color:var(--dim);font-size:13px;padding:16px;">Aucun mot de cette longueur</div>'}
-    ${rest > 0 ? `<div class="wf-more">et ${rest.toLocaleString("fr-FR")} autre${rest > 1 ? "s" : ""}</div>` : ""}`;
+    ${rest > 0 ? `<div class="wf-more">et ${rest.toLocaleString("fr-FR")} autre${rest > 1 ? "s" : ""}</div>` : ""}
+    ${withAna.length ? `<div class="wf-legend"><span class="wf-ana-chip">MOT</span> jamais trouvé <span class="wf-ana-chip used">MOT</span> déjà joué</div>` : ""}`;
+}
+
+// ── ANAGRAMMES ──
+const ANAGRAM_TOP = 5;      // mots les plus fréquents concernés, par longueur
+const ANAGRAM_SHOWN = 8;    // anagrammes affichées au plus par mot
+const anagramCache = new Map();
+const anagramOpen = new Set();   // mots dont toutes les anagrammes sont dépliées
+function openAnagrams(w) { anagramOpen.add(w); renderWordsModal(); }
+const letterKey = w => w.split("").sort().join("");
+
+// Un seul passage sur le dictionnaire pour tous les mots demandés
+function computeAnagrams(words) {
+  if (typeof DICT === "undefined" || !DICT.size) return;
+  const todo = words.filter(w => !anagramCache.has(w));
+  if (!todo.length) return;
+  const byKey = new Map(), sums = new Set(), lens = new Set();
+  const sumOf = w => { let s = 0; for (let i = 0; i < w.length; i++) s += w.charCodeAt(i); return s; };
+  todo.forEach(w => {
+    const k = letterKey(w);
+    if (!byKey.has(k)) byKey.set(k, []);
+    byKey.get(k).push(w);
+    sums.add(w.length * 1000 + sumOf(w));
+    lens.add(w.length);
+    anagramCache.set(w, []);
+  });
+  for (const d of DICT) {
+    if (!lens.has(d.length)) continue;
+    if (!sums.has(d.length * 1000 + sumOf(d))) continue;   // filtre rapide avant le tri des lettres
+    const owners = byKey.get(letterKey(d));
+    if (owners) owners.forEach(w => { if (d !== w) anagramCache.get(w).push(d); });
+  }
+}
+
+// ── PROGRESSION ──
+let profileGames = [];
+let progressMode = "all";
+let progressPoint = null;
+const PROGRESS_MODES = [
+  { k: "all",   label: "Tout",        test: () => true },
+  { k: "Slow",  label: "Slow",        test: g => !g.is_daily && g.level === "Slow" },
+  { k: "Cool",  label: "Cool",        test: g => !g.is_daily && g.level === "Cool" },
+  { k: "Sharp", label: "Sharp",       test: g => !g.is_daily && g.level === "Sharp" },
+  { k: "Fast",  label: "Fast",        test: g => !g.is_daily && g.level === "Fast" },
+  { k: "daily", label: "POP du jour", test: g => g.is_daily },
+];
+function setProgressMode(k) { progressMode = k; progressPoint = null; renderProgress(); }
+function setProgressPoint(i) { progressPoint = i; renderProgress(); }
+
+function progressSeries(games) {
+  if (!games.length) return { points: [], monthly: true };
+  const t0 = new Date(games[0].created_at), t1 = new Date(games[games.length - 1].created_at);
+  const monthly = (t1 - t0) / 86400000 > 182;   // plus de 6 mois : par mois, sinon par semaine
+  const groups = new Map();
+  games.forEach(g => {
+    const d = new Date(g.created_at);
+    let start;
+    if (monthly) start = new Date(d.getFullYear(), d.getMonth(), 1);
+    else { const wd = (d.getDay() + 6) % 7; start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - wd); }
+    const key = start.toLocaleDateString("sv-SE");
+    if (!groups.has(key)) groups.set(key, { start, sum: 0, n: 0, best: 0 });
+    const p = groups.get(key);
+    p.sum += g.score || 0; p.n++; p.best = Math.max(p.best, g.score || 0);
+  });
+  const points = [...groups.values()].sort((a, b) => a.start - b.start)
+    .map(p => ({ ...p, avg: Math.round(p.sum / p.n) }));
+  return { points, monthly };
+}
+
+function renderProgress() {
+  const box = document.getElementById("progress-chart");
+  if (!box) return;
+  const modes = PROGRESS_MODES.filter(m => m.k === "all" || profileGames.some(m.test));
+  const chips = modes.map(m => `<button class="pg-chip${m.k === progressMode ? " active" : ""}" onclick="setProgressMode('${m.k}')">${m.label}</button>`).join("");
+  const mode = PROGRESS_MODES.find(m => m.k === progressMode) || PROGRESS_MODES[0];
+  const { points, monthly } = progressSeries(profileGames.filter(mode.test));
+  if (points.length < 2) {
+    box.innerHTML = `<div class="pg-chips">${chips}</div><div class="pg-empty">Encore quelques ${monthly ? "mois" : "semaines"} de jeu et ta courbe de progression apparaîtra ici.</div>`;
+    return;
+  }
+  const W = 350, H = 170, L = 38, Rm = 12, T = 12, B = 26;
+  const max = Math.max(...points.map(p => p.avg));
+  const step = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000].find(s => s * 4 >= max) || 10000;
+  const top = Math.max(step, Math.ceil(max / step) * step);
+  const x = i => L + (W - L - Rm) * (points.length === 1 ? 0.5 : i / (points.length - 1));
+  const y = v => T + (H - T - B) * (1 - v / top);
+  const grid = [0, top / 2, top].map(v =>
+    `<line x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}" class="pg-grid"/><text x="${L - 6}" y="${y(v) + 3.5}" class="pg-ylbl">${v.toLocaleString("fr-FR")}</text>`).join("");
+  const fmtP = (p, long) => monthly
+    ? p.start.toLocaleDateString("fr-FR", long ? { month: "long", year: "numeric" } : { month: "short" })
+    : (long ? "Semaine du " : "") + p.start.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  const idx = [...new Set([0, Math.round((points.length - 1) / 2), points.length - 1])];
+  const xl = idx.map(i => `<text x="${x(i)}" y="${H - 8}" class="pg-xlbl" text-anchor="${i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}">${fmtP(points[i], false)}</text>`).join("");
+  const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.avg).toFixed(1)}`).join(" ");
+  const sel = progressPoint ?? points.length - 1;
+  const dots = points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.avg)}" r="${i === sel ? 5 : 3}" class="pg-dot${i === sel ? " sel" : ""}"/><circle cx="${x(i)}" cy="${y(p.avg)}" r="13" class="pg-hit" onclick="setProgressPoint(${i})"/>`).join("");
+  const p = points[sel];
+  const first = points[0].avg, last = points[points.length - 1].avg;
+  const delta = first ? Math.round((last - first) / first * 100) : 0;
+  box.innerHTML = `<div class="pg-chips">${chips}</div>
+    <svg viewBox="0 0 ${W} ${H}" class="pg-svg" role="img" aria-label="Score moyen par ${monthly ? "mois" : "semaine"}">${grid}<path d="${line}" class="pg-line"/>${dots}${xl}</svg>
+    <div class="pg-caption"><strong>${fmtP(p, true)}</strong> : ${p.avg.toLocaleString("fr-FR")} points de moyenne sur ${p.n} partie${p.n > 1 ? "s" : ""}, meilleur score ${p.best.toLocaleString("fr-FR")}</div>
+    <div class="pg-trend">Score moyen par ${monthly ? "mois" : "semaine"} · ${delta >= 0 ? "+" : ""}${delta} % depuis le début</div>`;
 }
 
 function toggleEditBox(id) {
