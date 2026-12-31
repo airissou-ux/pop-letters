@@ -981,3 +981,8 @@ body.calm .bonus-badge{animation:none !important;transform:translate(-50%,-50%);
 /* Règles : de l'air sous le texte ; points de pagination sous les boutons */
 #tutorial .tuto-nav{margin-top:20px;}
 #tutorial .tuto-dots{margin-top:18px;}
+/* Règles et fiches de l'Académie : colonne de texte fixe (300 px) pour des retours à la ligne identiques sur tous les téléphones */
+.tuto-box{padding-left:clamp(12px,calc((100vw - 335px) / 2),22px);padding-right:clamp(12px,calc((100vw - 335px) / 2),22px);}
+.tuto-text{width:300px;max-width:100%;}
+.aca-words.aca-words-grid{display:grid;justify-content:center;}
+#aca-fiche .tuto-nav{margin-top:22px;}
