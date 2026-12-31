@@ -231,7 +231,8 @@ function bindListeners() {
   safe("btn-help-splash", () => showTutorial(0));
   safe("go-replay",   () => { isDailyMode=false; isDuelMode=false; duelId=null; state.deck=[]; startGame(); });
   safe("btn-back",    () => { buildSplash(); showScreen("splash"); });
-  safe("tuto-next",   () => { if(tutoStep<TUTO_STEPS-1){tutoStep++;renderTutoStep();}else{closeTutorial();} });
+  safe("tuto-next",   () => { if(tutoStep<TUTO_STEPS-1){tutoGo(tutoStep+1);}else{closeTutorial();} });
+  safe("tuto-back",   () => tutoGo(tutoStep-1));
   safe("tuto-skip",   closeTutorial);
 }
 // Appel immédiat + après DOMContentLoaded pour être sûr
@@ -257,9 +258,19 @@ function closeTutorial() {
   localStorage.setItem("fw_tuto_seen", "1");
 }
 
-function renderTutoStep() {
-  document.querySelectorAll(".tuto-step").forEach((el, i) => {
+// Navigation dans les deux sens : boutons, points et glissement du doigt
+function tutoGo(i, dir) {
+  if (i < 0 || i >= TUTO_STEPS || i === tutoStep) return;
+  const d = dir || (i > tutoStep ? "next" : "prev");
+  tutoStep = i;
+  renderTutoStep(d);
+}
+
+function renderTutoStep(dir) {
+  document.querySelectorAll("#tutorial .tuto-step").forEach((el, i) => {
     el.classList.toggle("active", i === tutoStep);
+    el.classList.remove("slide-next", "slide-prev");
+    if (i === tutoStep && dir) { void el.offsetWidth; el.classList.add("slide-" + dir); }
   });
   // Dots
   const dotsEl = document.getElementById("tuto-dots");
@@ -267,11 +278,13 @@ function renderTutoStep() {
   for (let i = 0; i < TUTO_STEPS; i++) {
     const d = document.createElement("div");
     d.className = "tuto-dot" + (i === tutoStep ? " on" : "");
+    d.onclick = () => tutoGo(i);
     dotsEl.appendChild(d);
   }
   // Bouton suivant / terminer
   const nextBtn = document.getElementById("tuto-next");
   const skipBtn = document.getElementById("tuto-skip");
+  document.getElementById("tuto-back").style.visibility = tutoStep > 0 ? "visible" : "hidden";
   if (tutoStep === TUTO_STEPS - 1) {
     nextBtn.textContent = "JOUER !";
     skipBtn.style.display = "none";
@@ -282,5 +295,26 @@ function renderTutoStep() {
 }
 
 document.getElementById("btn-help-splash").addEventListener("click", () => showTutorial(0));
+
+// Glisser vers la droite : écran précédent ; vers la gauche : écran suivant
+(function () {
+  const box = document.getElementById("tutorial");
+  let x0 = null, y0 = null;
+  box.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  box.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx > 0) tutoGo(tutoStep - 1, "prev");
+    else tutoGo(tutoStep + 1, "next");
+  }, { passive: true });
+  // Flèches du clavier sur ordinateur
+  document.addEventListener("keydown", e => {
+    if (box.classList.contains("hidden")) return;
+    if (e.key === "ArrowLeft") tutoGo(tutoStep - 1, "prev");
+    if (e.key === "ArrowRight") tutoGo(tutoStep + 1, "next");
+  });
+})();
 
 // init via initApp() after Supabase loads
