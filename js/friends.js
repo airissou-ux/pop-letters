@@ -181,7 +181,7 @@ async function shareFriendInvite() {
   const code = await getInviteCode();
   if (!code) { showToast("Lien indisponible pour le moment"); return; }
   const url = location.origin + location.pathname + "?invite=" + code;
-  const text = `Rejoins-moi sur POP LETTERS, le jeu de mots contre la montre ! En ouvrant ce lien, tu seras directement dans mes amis :\n${url}`;
+  const text = `Rejoins-moi sur POP LETTERS, le jeu de lettres contre la montre ! En ouvrant ce lien, tu seras directement dans mes amis :\n${url}`;
   if (navigator.share) navigator.share({ title: "POP LETTERS", text }).catch(() => {});
   else { navigator.clipboard?.writeText(text); showToast("Lien d'invitation copié !"); }
 }

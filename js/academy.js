@@ -21,19 +21,35 @@ const ACA = { ch: null, step: 0, phase: 0, solved: false, clueShown: false };
 
 // Typographie française : espaces insécables dans les guillemets et devant ! ? : ;
 // (évite qu'un « » » ou un « ! » se retrouve seul en début de ligne)
+// Petits mots jamais séparés du mot qui les suit (articles, prépositions, pronoms…)
+const ACA_PETITS = "le|la|les|l'|un|une|des|du|de|à|au|aux|en|et|ou|ton|ta|tes|son|sa|ses|ce|cet|cette|ces|mon|ma|mes|leur|leurs|ne|se|y|tu|il|elle|on|que|qui|sur|par|pour|avec|dans|sans";
+const ACA_PETITS_RE = new RegExp("(^|[\\s>(«\u00A0])(" + ACA_PETITS + ") (?=\\S)", "gi");
+
 function acaTypo(html) {
-  return String(html)
-    .replace(/« /g, "«\u00A0").replace(/ »/g, "\u00A0»")
-    .replace(/ ([!?:;])/g, "\u00A0$1")
-    .replace(/(\d) (?=[A-Za-zÀ-ÿ])/g, "$1\u00A0")
-    // Terminaisons (-ER, -EZ, -AUX…) : trait d'union insécable, jamais coupé de son suffixe
-    .replace(/(^|[\s(>])-(?=[A-Z])/g, "$1\u2011");
+  // Le texte seulement, jamais l'intérieur des balises HTML
+  return String(html).split(/(<[^>]+>)/).map(part => {
+    if (part.startsWith("<")) return part;
+    let t = part
+      .replace(/« /g, "«\u00A0").replace(/ »/g, "\u00A0»")
+      .replace(/ ([!?:;])/g, "\u00A0$1")
+      .replace(/(\d) (?=[A-Za-zÀ-ÿ])/g, "$1\u00A0")
+      // Terminaisons (-ER, -EZ, -AUX…) : trait d'union insécable, jamais coupé de son suffixe
+      .replace(/(^|[\s(>])-(?=[A-Z])/g, "$1\u2011");
+    // Deux passages, pour les petits mots qui se suivent (« de la », « à la »…)
+    t = t.replace(ACA_PETITS_RE, "$1$2\u00A0").replace(ACA_PETITS_RE, "$1$2\u00A0");
+    return t;
+  }).join("");
 }
 function acaToast(msg) { showToast(acaTypo(msg)); }
 
 // Liste de mots en pastilles, comme dans la liste du jeu
+// 4, 6 ou 8 pastilles : grille régulière (2 ou 3 par ligne), pour éviter une pastille orpheline
 function acaWords(list) {
-  return `<div class="aca-words">${list.split(" ").map(w => `<span class="word-chip">${w}</span>`).join("")}</div>`;
+  const words = list.split(" ");
+  const n = words.length;
+  const cols = n === 4 ? 2 : n === 6 ? 3 : n === 8 ? 4 : 0;
+  const grid = cols ? ` aca-words-grid" style="grid-template-columns:repeat(${cols},auto)` : "";
+  return `<div class="aca-words${grid}">${words.map(w => `<span class="word-chip">${w}</span>`).join("")}</div>`;
 }
 
 // ── LEXIQUE DES GROSSES LETTRES (annexe) ──
@@ -130,11 +146,11 @@ const ACA_CHAPTERS = [
     id: 1, icon: "👋", title: "Bienvenue", sub: "Pourquoi jouer à POP LETTERS",
     steps: [
       { t: "fiche", icon: "🦉", title: "Bienvenue à l'Académie",
-        html: `POP LETTERS a été pensé pour tous les passionnés de la langue française et des jeux de mots.<br><br>On y fait travailler ses <strong>méninges</strong> en s'amusant, tout en révisant son <strong>vocabulaire</strong>, son <strong>orthographe</strong> et ses <strong>conjugaisons</strong>.` },
+        html: `POP LETTERS a été pensé pour tous<br>les passionnés de la langue française<br>et des jeux de lettres.<br><br>On y fait travailler ses <strong>méninges</strong> en s'amusant,<br>tout en révisant son <strong>vocabulaire</strong>,<br>son <strong>orthographe</strong> et ses <strong>conjugaisons</strong>.` },
       { t: "fiche", icon: "🎯", title: "Ce que tu vas apprendre",
-        html: `Les gestes de base, l'art d'<strong>allonger ses mots</strong>, les astuces pour placer les <strong>lettres rares</strong> et les bonnes associations de lettres.<br><br>Pour finir, une <strong>partie accompagnée</strong> pour tout mettre en pratique.` },
+        html: `Les gestes de base, l'art d'<strong>allonger ses mots</strong>,<br>les astuces pour placer les <strong>lettres rares</strong><br>et les bonnes associations de lettres.<br><br>Pour finir, une <strong>partie accompagnée</strong><br>pour tout mettre en pratique.` },
       { t: "fiche", icon: "⏸️", title: "Prends ton temps",
-        html: `À l'Académie, <strong>aucune lettre ne tombe</strong> tant que tu n'as pas réussi l'exercice.<br><br>Si tu bloques, le bouton <strong>💡 Indice</strong> te montre la lettre suivante.`,
+        html: `À l'Académie, <strong>aucune lettre ne tombe</strong><br>tant que tu n'as pas réussi l'exercice.<br><br>Si tu bloques, le bouton <strong>💡 Indice</strong><br>te montre la lettre suivante.`,
         btn: "C'est parti" },
     ],
   },
@@ -156,16 +172,16 @@ const ACA_CHAPTERS = [
         ],
         ok: `Bien joué ! <b>TIGRES</b> rapporte 6 points et se range dans l'onglet <b>6 L</b>.`, focus: ".word-panel" },
       { t: "fiche", icon: "🏆", title: "Le score",
-        html: `Chaque lettre vaut <strong>1 point</strong>. Les mots longs rapportent en plus un bonus, ajouté en fin de partie :<br><br>6 L <strong>+1</strong> · 7 L <strong>+2</strong> · 8 L <strong>+3</strong><br>9 L <strong>+5</strong> · 10 L et plus <strong>+10</strong>` },
+        html: `Chaque lettre vaut <span class="tuto-pts">1 point</span>.<br>Les mots longs rapportent en plus un bonus,<br>ajouté en fin de partie :<br><br><strong>6 L</strong> <span class="tuto-pts">+1</span> · <strong>7 L</strong> <span class="tuto-pts">+2</span> · <strong>8 L</strong> <span class="tuto-pts">+3</span><br><strong>9 L</strong> <span class="tuto-pts">+5</span> · <strong>10 L et plus</strong> <span class="tuto-pts">+10</span>` },
       { t: "ex", grid: ".R...TA..I.NES.....G",
         phases: [
           { task: `Et si tu validais <b>TIGRES</b> une seconde fois ? Essaie, pour voir.`, dup: "TIGRES" },
         ],
         ok: `Tu perds une vie : un mot ne compte qu'une fois par partie. Ici, on te la rend !`, focus: "#mistakes", restoreLives: true },
       { t: "fiche", icon: "⏱", title: "Le temps",
-        html: `En partie, une nouvelle lettre apparaît à intervalle régulier : toutes les <strong>5 secondes</strong> en Prudent, jusqu'à toutes les <strong>2 secondes</strong> en Rapide.<br><br>Si la grille se remplit, ou si tu perds tes <strong>3 vies</strong>, la partie s'arrête.` },
+        html: `En partie, une nouvelle lettre apparaît<br>à intervalle régulier :<br>toutes les <strong>5 secondes</strong> en Prudent,<br>jusqu'à toutes les <strong>2 secondes</strong> en Rapide.<br><br>Si la grille se remplit,<br>ou si tu perds tes <strong>3 vies</strong>, la partie s'arrête.` },
       { t: "fiche", icon: "💥", title: "Le super bonus",
-        html: `Si tu parviens à <strong>vider entièrement la grille</strong>, tu gagnes un super bonus de <strong>100 points</strong>.<br><br>À toi de jouer !` },
+        html: `Si tu parviens à <strong>vider entièrement la grille</strong>,<br>tu gagnes un super bonus de <span class="tuto-pts">100 points</span>.<br><br>À toi de jouer !` },
       { t: "ex", grid: "RJIRF..U.N.E...A..DL",
         phases: [
           { task: `Vide toute la grille avec deux mots : un coin de verdure, et ce qu'on y cueille.`, empty: true, hint: ["JARDIN", "FLEUR"] },
@@ -177,7 +193,7 @@ const ACA_CHAPTERS = [
     id: 3, icon: "📏", title: "Allonger ses mots", sub: "La force des conjugaisons",
     steps: [
       { t: "fiche", icon: "📏", title: "Plus long, plus fort",
-        html: `Un mot de 5 lettres rapporte 5 points. Un mot de 10 lettres en rapporte <strong>20</strong> avec son bonus, et libère deux fois plus de cases.<br><br>Le meilleur filon pour allonger ses mots ? <strong>La conjugaison.</strong>` },
+        html: `Un mot de 5 lettres rapporte <span class="tuto-pts">5 points</span>.<br>Un mot de 10 lettres en rapporte <span class="tuto-pts">20</span>,<br>avec son bonus, et libère<br>deux fois plus de cases.<br><br>Le meilleur filon pour allonger ses mots ?<br><strong>La conjugaison.</strong>` },
       { t: "ex", grid: "R.ETHB...AF....U.N.C",
         phases: [
           { task: `Commence par repérer l'<b>infinitif</b> : un verbe de 7 lettres se cache dans la grille.`, valid: "CHANTER",
@@ -200,12 +216,12 @@ const ACA_CHAPTERS = [
         ],
         ok: `<b>CHANTASSIONS</b>, 12 lettres. Peu de joueurs y pensent !` },
       { t: "fiche", icon: "🧠", title: "Le réflexe conjugaison",
-        html: `Dès que tu repères un verbe en <strong>-ER</strong>, regarde s'il reste de quoi le conjuguer :<div class="aca-memo">
+        html: `Dès que tu repères un verbe en <strong>-ER</strong>,<br>regarde s'il reste de quoi le conjuguer :<div class="aca-memo">
           <div><span>Futur</span><b>-ERAS · -ERONS · -ERONT</b></div>
           <div><span>Conditionnel</span><b>-ERAIT · -ERIONS · -ERAIENT</b></div>
           <div><span>Imparfait du subjonctif</span><b>-ASSE · -ASSIONS · -ASSIEZ</b></div></div>` },
       { t: "fiche", icon: "➕", title: "Les petites rallonges",
-        html: `Pense aussi au <strong>E</strong> du féminin et au <strong>S</strong> du pluriel :<br><br>VERT devient <strong>VERTE</strong>, puis <strong>VERTES</strong>.<br>Un mot de 4 lettres, refusé, devient un mot de 6 lettres !` },
+        html: `Pense aussi au <strong>E</strong> du féminin<br>et au <strong>S</strong> du pluriel :<br><br>VERT devient <strong>VERTE</strong>, puis <strong>VERTES</strong>.<br>Un mot de 4 lettres, refusé,<br>devient un mot de 6 lettres !` },
       { t: "ex", grid: ".U.E.VP..OT..SE...R.",
         phases: [
           { task: `Trouve une <b>couleur</b> au féminin pluriel : un mot de 6 lettres.`, valid: "VERTES",
@@ -213,37 +229,37 @@ const ACA_CHAPTERS = [
         ],
         ok: `<b>VERTES</b> : 6 lettres au lieu de 4. Chaque lettre compte !` },
       { t: "fiche", icon: "🃏", title: "Les figures",
-        html: `Varie les longueurs pour décrocher des <strong>figures</strong> :<br><br><strong>Quarte</strong> (5, 6, 7 et 8 L) +25<br><strong>Quinte</strong> (de 5 à 9 L) +50<br><strong>Quinte flush</strong> (de 6 à 10 L et plus) +75` },
+        html: `Varie les longueurs<br>pour décrocher des <strong>figures</strong> :<br><br><strong>Quarte</strong> (5, 6, 7 et 8 L) <span class="tuto-pts">+25</span><br><strong>Quinte</strong> (de 5 à 9 L) <span class="tuto-pts">+50</span><br><strong>Quinte flush</strong> (de 6 à 10 L et plus) <span class="tuto-pts">+75</span>` },
     ],
   },
   {
     id: 4, icon: "💎", title: "Les grosses lettres", sub: "W, K, J, Q, X, Y, Z",
     steps: [
       { t: "fiche", icon: "💎", title: "Les grosses lettres",
-        html: `W, K, J, Q, X, Y et Z : ce sont les lettres qui valent le plus au Scrabble, et les plus rares dans les mots courants.<br><br>Dans chaque série de 100 lettres, chacune n'apparaît <strong>qu'une seule fois</strong>. Une grosse lettre qu'on ne place pas occupe une case pour de bon : ta grille rétrécit.` },
+        html: `W, K, J, Q, X, Y et Z : ce sont les lettres<br>qui valent le plus au Scrabble,<br>et les plus rares dans les mots courants.<br><br>Dans chaque série de 100 lettres,<br>chacune n'apparaît <strong>qu'une seule fois</strong>.<br>Une grosse lettre qu'on ne place pas<br>occupe une case pour de bon :<br>ta grille rétrécit.` },
       { t: "fiche", icon: "🎯", title: "Le réflexe",
-        html: `Dès qu'une grosse lettre apparaît, <strong>débarrasse-t'en en priorité</strong>.<br><br>Pour y parvenir, rien ne vaut quelques mots courts gardés en tête. Voici les meilleurs, lettre par lettre, en commençant par les plus difficiles.` },
+        html: `Dès qu'une grosse lettre apparaît,<br><strong>débarrasse-t'en en priorité</strong>.<br><br>Pour y parvenir, rien ne vaut<br>quelques mots courts gardés en tête.<br>Voici les meilleurs, lettre par lettre,<br>en commençant par les plus difficiles.` },
 
       { t: "fiche", tile: "W", title: "Le W",
-        html: `La plus difficile à placer. Retiens ces quelques mots, souvent venus d'outre-Manche :${acaWords("CLOWN(S) WAGON(S) TWIST(S) SWING(S) WATTS TWEED(S)")}` },
+        html: `La plus difficile à placer.<br>Retiens ces quelques mots,<br>souvent venus d'outre‑Manche :${acaWords("CLOWN(S) WAGON(S) TWIST(S) SWING(S) WATTS TWEED(S)")}` },
       { t: "ex", grid: "N...WO.E.....IA...LC",
         phases: [ { task: `Place le <b>W</b> : un artiste de cirque au nez rouge.`, contains: "W", hint: "CLOWN" } ],
         ok: `Le <b>W</b> est placé : une case de retrouvée !` },
 
       { t: "fiche", tile: "K", title: "Le K",
-        html: `Presque aussi rare que le W. Retiens ces quelques mots :${acaWords("KILOS KOALA(S) STEAK(S) VODKA(S) PUNKS SKIER")}<div class="aca-note"><strong>SKIER</strong> se conjugue : SKIONS, SKIERONS, SKIAIENT…</div>` },
+        html: `Presque aussi rare que le W.<br>Retiens ces quelques mots :${acaWords("KILOS KOALA(S) STEAK(S) VODKA(S) PUNKS SKIER")}<div class="aca-note"><strong>SKIER</strong> se conjugue :<br>SKIONS, SKIERONS, SKIAIENT…</div>` },
       { t: "ex", grid: "S..UR..EAI....TS.NOK",
         phases: [ { task: `Place le <b>K</b> : un verbe de sport d'hiver, au futur avec « nous ».`, valid: "SKIERONS" } ],
         ok: `<b>SKIERONS</b> : le K s'en va, et avec 8 lettres !` },
 
       { t: "fiche", tile: "J", title: "Le J",
-        html: `Plus facile qu'il n'y paraît. Il se place dans des mots courants :${acaWords("JAUNE(S) JAMBE(S) JOLIE(S) JANTE(S)")}<div class="aca-note">Et surtout dans des verbes, qui se conjuguent à loisir : JOUERONS, JUGEAIENT…</div>${acaWords("JOUER JUGER JOUIR")}` },
+        html: `Plus facile qu'il n'y paraît.<br>Il se place dans des mots courants :${acaWords("JAUNE(S) JAMBE(S) JOLIE(S) JANTE(S)")}<div class="aca-note">Et surtout dans des verbes,<br>qui se conjuguent à loisir :</div>${acaWords("JOUER JUGER JOUIR")}<div class="aca-note">JOUERONS, JUGEAIENT, JOUIRAIENT…</div>` },
       { t: "ex", grid: ".R.U..NJTAO.E.S.EB.I",
         phases: [ { task: `Place le <b>J</b> : un verbe de loisir, au conditionnel avec « ils ».`, valid: "JOUERAIENT" } ],
         ok: `<b>JOUERAIENT</b> : 10 lettres, le bonus maximal !` },
 
       { t: "fiche", tile: "Q", title: "Le Q",
-        html: `Le Q ne sort jamais sans son <strong>U</strong>. S'il n'y en a pas sur la grille, garde le Q dans un coin de ta tête et guette le prochain U. Les mots à retenir :${acaWords("QUAND QUELS LAQUE(S) PIQUE(S) COQUE(S) MOQUE(S)")}` },
+        html: `Le Q ne sort jamais sans son <strong>U</strong>.<br>S'il n'y en a pas sur la grille,<br>garde le Q dans un coin de ta tête<br>et guette le prochain U.<br><br>Les mots à retenir :${acaWords("QUAND QUELS LAQUE(S) PIQUE(S) COQUE(S) MOQUE(S)")}` },
       { t: "ex", grid: "IL.....A..MR...E..QP",
         phases: [
           { task: `Un <b>Q</b> est arrivé, sans <b>U</b> en vue. Patience : fais venir les lettres suivantes.`, feed: ["S", "U"] },
@@ -252,52 +268,52 @@ const ACA_CHAPTERS = [
         ok: `Bien joué : tu as su attendre le bon moment pour placer le <b>Q</b>.` },
 
       { t: "fiche", tile: "X", title: "Le X",
-        html: `Il ouvre les mots en <strong>EX</strong> :${acaWords("EXTRA(S) EXPERT(S) EXILER")}<div class="aca-note">Et se glisse dans des verbes courts, ou en fin de mot :</div>${acaWords("FIXER MIXER RELAX")}<div class="aca-note">Pense aussi aux pluriels en -AUX, -EUX et -EAUX : CHEVAUX, CHEVEUX, BATEAUX.</div>` },
+        html: `Il ouvre les mots en <strong>EX</strong> :${acaWords("EXTRA(S) EXPERT(S) EXILER")}<div class="aca-note">Et se glisse dans des verbes courts,<br>ou en fin de mot :</div>${acaWords("FIXER MIXER RELAX")}<div class="aca-note">Pense aussi aux pluriels en -AUX, -EUX<br>et -EAUX : CHEVAUX, CHEVEUX, BATEAUX.</div>` },
       { t: "ex", grid: ".X.E.OIR..M....T..U.",
         phases: [ { task: `Place le <b>X</b> : un verbe de 5 lettres, ce que fait le DJ entre deux morceaux.`, valid: "MIXER" } ],
         ok: `<b>MIXER</b> : le X n'encombre plus ta grille.` },
 
       { t: "fiche", tile: "Y", title: "Le Y",
-        html: `Il se place facilement dès qu'un <strong>A</strong>, un <strong>O</strong> ou un <strong>U</strong> l'accompagne :${acaWords("FOYER(S) NOYER PAYER BROYER FRAYER")}<div class="aca-note">Et <strong>ENVOYER</strong>, pour 7 lettres.</div>` },
+        html: `Il se place facilement<br>dès qu'un <strong>A</strong>, un <strong>O</strong> ou un <strong>U</strong> l'accompagne :${acaWords("FOYER(S) NOYER PAYER BROYER FRAYER")}<div class="aca-note">Et <strong>ENVOYER</strong>, pour 7 lettres.</div>` },
       { t: "ex", grid: "..YR.ASP..I..E..O...",
         phases: [ { task: `Place le <b>Y</b> : un verbe de 5 lettres, ce que l'on fait à la caisse.`, valid: "PAYER" } ],
         ok: `<b>PAYER</b> : le Y est réglé !` },
 
       { t: "fiche", tile: "Z", title: "Le Z",
-        html: `La plus facile des grosses lettres : elle termine tous les verbes conjugués avec <strong>« vous »</strong>, comme JOUEZ ou CHANTEZ. Et quelques mots à retenir :${acaWords("ZONER ZESTE(S) ZEROS AZURER ZOUAVE(S)")}` },
+        html: `La plus facile des grosses lettres :<br>elle termine tous les verbes<br>conjugués avec <strong>« vous »</strong>,<br>comme JOUEZ ou CHANTEZ.<br><br>Et quelques mots à retenir :${acaWords("ZONER ZESTE(S) ZEROS AZURER ZOUAVE(S)")}` },
       { t: "ex", grid: "..AEO.Z.E.IR...NTHC.",
         phases: [ { task: `Place le <b>Z</b> : conjugue CHANTER au futur, avec « vous ».`, valid: "CHANTEREZ" } ],
         ok: `<b>CHANTEREZ</b> : 9 lettres grâce au Z !` },
 
       { t: "fiche", icon: "🎉", title: "Les coups doubles",
-        html: `Certains mots contiennent deux grosses lettres d'un coup, et soulagent instantanément la grille :${acaWords("KIWIS WOKES WHISKY JOCKEY OXYDER QUARTZ")}` },
+        html: `Certains mots contiennent<br>deux grosses lettres d'un coup,<br>et soulagent instantanément la grille :${acaWords("KIWIS WOKES WHISKY JOCKEY OXYDER QUARTZ")}` },
       { t: "ex", grid: ".TE.SW....KI......AI",
         phases: [ { task: `Coup double : un fruit vert et poilu, au pluriel.`, valid: "KIWIS" } ],
         ok: `<b>KIWIS</b> : le K et le W d'un seul coup !` },
       { t: "fiche", icon: "📚", title: "Le lexique complet",
-        html: `Tous ces mots, et <strong>tous les mots de 5 lettres</strong> du jeu contenant une lettre rare, t'attendent dans le <strong>Lexique des grosses lettres</strong>.<br><br>Tu le retrouveras à tout moment dans le menu <strong>•••</strong> et dans le sommaire de l'Académie.` },
+        html: `Tous ces mots t'attendent<br>dans le <strong>Lexique des grosses lettres</strong>,<br>avec <strong>tous les mots de 5 lettres</strong> du jeu<br>qui contiennent une lettre rare.<br><br>Tu le retrouveras à tout moment<br>dans le menu <strong>•••</strong><br>et dans le sommaire de l'Académie.` },
     ],
   },
   {
     id: 5, icon: "🤝", title: "Les bonnes associations", sub: "Le H, les lettres jumelles",
     steps: [
       { t: "fiche", icon: "🤝", title: "Les bonnes associations",
-        html: `Certaines lettres se placent mal toutes seules, mais deviennent faciles dès qu'elles trouvent leur <strong>partenaire</strong>.<br><br>Apprends à repérer ces duos : ils te sortiront de bien des situations.` },
+        html: `Certaines lettres se placent mal<br>toutes seules, mais deviennent faciles<br>dès qu'elles trouvent leur <strong>partenaire</strong>.<br><br>Apprends à repérer ces duos :<br>ils te sortiront de bien des situations.` },
 
       { t: "fiche", tile: "H", title: "Le H",
-        html: `Seul, le H se place dans quelques mots :${acaWords("HIBOU(X) HONTE(S) HALTE(S) HALLE(S) HUTTE(S)")}<div class="aca-note">Mais son meilleur allié, c'est le <strong>C</strong> : avec <strong>CH</strong>, les mots se comptent par milliers, où que le duo se trouve dans le mot.</div>${acaWords("CHIEN CHOSE CHAUD ROCHE BOUCHE MARCHE")}` },
+        html: `Seul, le H se place dans quelques mots :${acaWords("HIBOU(X) HONTE(S) HALTE(S) HALLE(S) HUTTE(S)")}<div class="aca-note">Mais son meilleur allié, c'est le <strong>C</strong> :<br>avec <strong>CH</strong>, les mots se comptent par milliers,<br>où que le duo se trouve dans le mot.</div>${acaWords("CHIEN CHOSE CHAUD ROCHE BOUCHE MARCHE")}` },
       { t: "ex", grid: "...U.HN......O..ECIR",
         phases: [ { task: `Associe le <b>H</b> au <b>C</b> : un fidèle compagnon à quatre pattes.`, valid: "CHIEN" } ],
         ok: `<b>CHIEN</b> : le duo CH a encore frappé !` },
 
       { t: "fiche", icon: "🐴", title: "Deux H d'un coup",
-        html: `Deux H sur la grille ? Pense à <strong>HIHAN</strong>, le cri de l'âne, qui les place d'un seul coup.<br><br>D'autres mots en contiennent deux :${acaWords("HACHE(S) HUCHE(S) HOCHER")}` },
+        html: `Deux H sur la grille ?<br>Pense à <strong>HIHAN</strong>, le cri de l'âne,<br>qui les place d'un seul coup.<br><br>D'autres mots en contiennent deux :${acaWords("HACHE(S) HUCHE(S) HOCHER")}` },
       { t: "ex", grid: ".I.HH..TN....A..E..C",
         phases: [ { task: `Deux <b>H</b> sur la grille : place-les d'un coup avec le cri de l'âne.`, valid: "HIHAN" } ],
         ok: `<b>HIHAN</b> : deux H envolés, la grille respire.` },
 
       { t: "fiche", icon: "👯", title: "Les lettres jumelles",
-        html: `Les lettres <strong>F, L, M, N, R, S et T</strong> vont souvent par deux dans les mots français. Un exemple pour chacune :${acaWords("GRIFFE(S) VILLE(S) POMME(S) BONNE(S) TERRE(S) CAISSE(S) LETTRE(S)")}<div class="aca-note">Si l'une d'elles arrive seule, pas de panique : elle peut <strong>attendre sa jumelle</strong>.</div>` },
+        html: `Les lettres <strong>F, L, M, N, R, S et T</strong><br>vont souvent par deux dans les mots français.<br>Un exemple pour chacune :${acaWords("GRIFFE VILLE POMME BONNE TERRE CAISSE LETTRE")}<div class="aca-note">Si l'une d'elles arrive seule, pas de panique :<br>elle peut <strong>attendre sa jumelle</strong>.</div>` },
       { t: "ex", grid: ".....R.E.R..SU..OET.",
         phases: [ { task: `Repère la paire de <b>R</b> : notre planète.`, valid: "TERRE" } ],
         ok: `<b>TERRE</b> : la paire de R a trouvé sa place.` },
@@ -309,16 +325,16 @@ const ACA_CHAPTERS = [
         ok: `<b>LETTRE</b> : tu as su attendre la jumelle du T.` },
 
       { t: "fiche", icon: "📝", title: "À retenir",
-        html: `Le <strong>H</strong> aime le <strong>C</strong>. Deux H ? Pense à <strong>HIHAN</strong> ou à <strong>HACHE</strong>.<br><br>Une lettre seule parmi F, L, M, N, R, S et T peut attendre sa jumelle… mais pas trop longtemps : la grille se remplit vite !` },
+        html: `Le <strong>H</strong> aime le <strong>C</strong>.<br>Deux H ? Pense à <strong>HIHAN</strong> ou à <strong>HACHE</strong>.<br><br>Une lettre seule parmi F, L, M, N, R, S et T<br>peut attendre sa jumelle…<br>mais pas trop longtemps :<br>la grille se remplit vite !` },
     ],
   },
   {
     id: 6, icon: "🎯", title: "Partie accompagnée", sub: "Le jeu en vrai, avec un coach",
     steps: [
       { t: "fiche", icon: "🎯", title: "Partie accompagnée",
-        html: `Place à une vraie partie, au rythme <strong>Prudent</strong> : une nouvelle lettre toutes les 5 secondes.<br><br>Ton coach veille : quand une situation se présente, il te glisse un conseil dans le bandeau du bas.` },
+        html: `Place à une vraie partie,<br>au rythme <strong>Prudent</strong> :<br>une nouvelle lettre toutes les 5 secondes.<br><br>Ton coach veille :<br>quand une situation se présente,<br>il te glisse un conseil<br>dans le bandeau du bas.` },
       { t: "fiche", icon: "⏸️", title: "La pause",
-        html: `Quand un conseil important apparaît, la partie se met <strong>en pause</strong> d'elle-même. Tu peux aussi l'arrêter à tout moment avec le bouton <strong>⏸ Pause</strong>.<br><br>Pendant la pause, aucune lettre ne tombe, mais tu peux continuer à former des mots. Cette partie ne compte pas dans tes statistiques.`,
+        html: `Quand un conseil important apparaît,<br>la partie se met <strong>en pause</strong> d'elle-même.<br>Tu peux aussi l'arrêter à tout moment<br>avec le bouton <strong>⏸ Pause</strong>.<br><br>Pendant la pause, aucune lettre ne tombe,<br>mais tu peux continuer à former des mots.<br><br>Cette partie ne compte pas<br>dans tes statistiques.`,
         btn: "Lancer la partie" },
       { t: "live" },
     ],
@@ -351,7 +367,7 @@ function renderAcademyHome() {
   const ready = ACA_CHAPTERS.filter(c => !c.soon).length;
   const nDone = ACA_CHAPTERS.filter(c => done.includes(c.id)).length;
   document.getElementById("academy-content").innerHTML = `
-    <div class="aca-intro">Six chapitres pour apprendre, pas à pas, les réflexes des meilleurs joueurs.</div>
+    <div class="aca-intro">Six chapitres pour apprendre, pas à pas,<br>les réflexes des meilleurs joueurs.</div>
     <div class="aca-progress"><div class="aca-progress-bar" style="width:${Math.round(nDone / ACA_CHAPTERS.length * 100)}%"></div></div>
     <div class="aca-progress-lbl">${nDone} chapitre${nDone > 1 ? "s" : ""} terminé${nDone > 1 ? "s" : ""} sur ${ACA_CHAPTERS.length}</div>
     <div class="aca-list">${ACA_CHAPTERS.map(c => {
@@ -630,9 +646,9 @@ function acaChapterDone() {
   document.getElementById("aca-fiche-title").textContent = acaTypo("Chapitre réussi !");
   document.getElementById("aca-fiche-kicker").textContent = `Chapitre ${ch.id} · ${ch.title}`;
   document.getElementById("aca-fiche-text").innerHTML = acaTypo(
-    `Tu as terminé le chapitre <strong>« ${ch.title} »</strong>.`
-    + (hasEx ? `<br>Score de l'entraînement, bonus compris : <strong>${num(state.score + calcBonus(state.wordList).len)} points</strong>.` : "")
-    + (next && next.soon ? `<br><br>Le chapitre suivant, <strong>« ${next.title} »</strong>, arrive très bientôt.` : ""));
+    `Tu as terminé le chapitre<br><strong>« ${ch.title} »</strong>.`
+    + (hasEx ? `<br><br>Score de l'entraînement, bonus compris :<br><strong>${num(state.score + calcBonus(state.wordList).len)} points</strong>.` : "")
+    + (next && next.soon ? `<br><br>Le chapitre suivant,<br><strong>« ${next.title} »</strong>, arrive très bientôt.` : ""));
   const nextBtn = document.getElementById("aca-fiche-next");
   const skip = document.getElementById("aca-fiche-skip");
   skip.textContent = "Sommaire";
@@ -808,8 +824,8 @@ function coachOnGameOver() {
   document.getElementById("aca-fiche-title").textContent = "Diplôme de l'Académie";
   document.getElementById("aca-fiche-kicker").textContent = "Chapitre 6 · Partie accompagnée";
   document.getElementById("aca-fiche-text").innerHTML = acaTypo(
-    `Félicitations, tu as terminé l'Académie !<br>Score de ta partie : <strong>${num(total)} points</strong>, avec ${state.wordList.length} mot${state.wordList.length > 1 ? "s" : ""}.`
-    + `<br><br>Tu es prêt à jouer en <strong>Prudent</strong>, puis à passer à <strong>Cool</strong> quand tu te sentiras à l'aise. Le Lexique reste à ta disposition dans le menu <strong>•••</strong>.`);
+    `Félicitations, tu as terminé l'Académie !<br>Score de ta partie : <strong>${num(total)} points</strong>,<br>avec ${state.wordList.length} mot${state.wordList.length > 1 ? "s" : ""}.`
+    + `<br><br>Tu es prêt à jouer en <strong>Prudent</strong>,<br>puis à passer à <strong>Cool</strong><br>quand tu te sentiras à l'aise.<br><br>Le Lexique reste à ta disposition<br>dans le menu <strong>•••</strong>.`);
   const skip = document.getElementById("aca-fiche-skip");
   skip.textContent = "Sommaire";
   skip.onclick = () => { acaHideFiche(); buildSplash(); showScreen("splash"); openAcademy(); };
