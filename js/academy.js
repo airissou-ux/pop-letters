@@ -213,7 +213,7 @@ const ACA_CHAPTERS = [
         ],
         ok: `<b>VERTES</b> : 6 lettres au lieu de 4. Chaque lettre compte !` },
       { t: "fiche", icon: "🃏", title: "Les figures",
-        html: `Varie les longueurs pour décrocher des <strong>figures</strong> :<br><br><strong>Quarte</strong> (5, 6, 7 et 8 L) +25<br><strong>Quinte</strong> (avec 9 L) +50<br><strong>Quinte flush</strong> (avec 10 L) +75` },
+        html: `Varie les longueurs pour décrocher des <strong>figures</strong> :<br><br><strong>Quarte</strong> (5, 6, 7 et 8 L) +25<br><strong>Quinte</strong> (de 5 à 9 L) +50<br><strong>Quinte flush</strong> (de 6 à 10 L et plus) +75` },
     ],
   },
   {

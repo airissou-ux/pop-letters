@@ -243,7 +243,7 @@ if (document.readyState === "loading") {
 
 
 // ── TUTORIEL ──
-const TUTO_STEPS = 8;
+const TUTO_STEPS = 9;
 let tutoStep = 0;
 
 function showTutorial(fromStep) {
