@@ -986,3 +986,31 @@ body.calm .bonus-badge{animation:none !important;transform:translate(-50%,-50%);
 .tuto-text{width:300px;max-width:100%;}
 .aca-words.aca-words-grid{display:grid;justify-content:center;}
 #aca-fiche .tuto-nav{margin-top:22px;}
+
+/* ══════════════════════════════════
+   SUCCÈS
+══════════════════════════════════ */
+.ach-loading{text-align:center;color:var(--dim);font-size:13px;padding:28px 0;}
+.ach-head{display:flex;align-items:baseline;gap:8px;margin:-2px 0 8px;}
+.ach-count{font-family:var(--font-title);font-size:26px;font-weight:900;color:var(--text);}
+.ach-count strong{color:var(--amber);}
+.ach-count-lbl{font-size:12px;font-weight:700;color:var(--dim);}
+.ach-fam{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#B98BE6;margin:18px 0 8px;}
+.ach-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ach-card{position:relative;background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:12px 10px 11px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;}
+.ach-card.on{border-color:rgba(255,183,3,.55);background:linear-gradient(160deg,rgba(255,183,3,.10),var(--surface2) 70%);}
+.ach-card.off .ach-icon{filter:grayscale(1);opacity:.35;}
+.ach-card.off .ach-name{color:rgba(240,240,255,.55);}
+.ach-card.secret .ach-icon{filter:none;opacity:.6;}
+.ach-icon{font-size:28px;line-height:1.1;}
+.ach-name{font-family:var(--font-title);font-size:14px;font-weight:900;color:var(--text);margin-top:2px;}
+.ach-desc{font-size:11px;line-height:1.35;color:var(--dim);}
+.ach-bar{width:80%;height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden;}
+.ach-bar div{height:100%;background:linear-gradient(90deg,var(--violet),var(--sky));border-radius:2px;}
+.ach-prog{font-size:10px;font-weight:800;color:var(--sky);margin-top:2px;}
+.ach-new{position:absolute;top:7px;right:7px;font-size:8.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  background:var(--coral);color:#fff;border-radius:6px;padding:2px 5px;}
+/* Une famille impaire : la dernière carte occupe toute la largeur, pas de carte orpheline */
+.ach-grid > .ach-card:last-child:nth-child(odd){grid-column:1 / -1;}
+.ach-grid > .ach-card:last-child:nth-child(odd) .ach-desc{max-width:240px;}
