@@ -300,6 +300,7 @@ function triggerGameOver(reason) {
   if (isDuelMode && typeof saveDuelScore === "function") {
     saveDuelScore(state.score, state.wordList).then(() => {
       if (typeof showDuelResult === "function") showDuelResult();
+      if (typeof checkAchievements === "function") checkAchievements();
     });
   }
 }

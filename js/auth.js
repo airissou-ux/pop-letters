@@ -250,14 +250,24 @@ let profileWordStats = null;
 let wordsTab = 0;
 
 // Lit toutes les parties du joueur, par pages (le serveur en renvoie un nombre limité par requête)
+let gamesCols = "score,word_count,words,level,is_daily,created_at,super_bonus";
 async function fetchAllGames() {
+  try { return await fetchAllGamesWith(gamesCols); }
+  catch (e) {
+    // Colonne super_bonus pas encore créée en base : on lit sans elle
+    if (!/super_bonus/i.test(e?.message || "")) throw e;
+    gamesCols = "score,word_count,words,level,is_daily,created_at";
+    return await fetchAllGamesWith(gamesCols);
+  }
+}
+async function fetchAllGamesWith(cols) {
   const all = [], PAGE = 1000;
   // On repart toujours du nombre de lignes déjà reçues, et on s'arrête sur une page vide :
   // ça marche quelle que soit la limite du serveur.
   while (all.length < 200000) {
     const from = all.length;
     const { data, error } = await sb.from("games")
-      .select("score,word_count,words,level,is_daily,created_at")
+      .select(cols)
       .eq("user_id", currentUser.id)
       .order("created_at", { ascending: true })
       .range(from, from + PAGE - 1);
@@ -548,11 +558,19 @@ function openGameDetail(key) {
 async function saveGame(score, wordList, level) {
   if (!currentUser) return;
   allGamesCache = null;
-  await sb.from("games").insert({
+  const row = {
     user_id: currentUser.id, score, word_count: wordList.length,
     words: wordList, level, is_daily: isDailyMode,
+    super_bonus: state.superBonus || 0,
     created_at: new Date().toISOString()
-  });
+  };
+  let { error } = await sb.from("games").insert(row);
+  // Si la colonne super_bonus n'existe pas encore en base, la partie est enregistrée sans elle
+  if (error && /super_bonus/i.test(error.message || "")) {
+    delete row.super_bonus;
+    ({ error } = await sb.from("games").insert(row));
+  }
+  if (!error && !isDuelMode && typeof checkAchievements === "function") checkAchievements();
   if (userProfile && score > (userProfile.best_score||0)) {
     await sb.from("profiles").update({best_score:score}).eq("id",currentUser.id);
     userProfile.best_score = score;

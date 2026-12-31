@@ -8,7 +8,7 @@
 const MORE_ITEMS = [
   { icon: "📊", label: "Statistiques",  modal: "modal-stats",   tag: "POP+" },
   { icon: "🕘", label: "Historique",    modal: "modal-history", tag: "POP+" },
-  { icon: "🏆", label: "Succès",        modal: "modal-achievements", soon: true },
+  { icon: "🏆", label: "Succès",        modal: "modal-achievements" },
   { icon: "🥇", label: "Classements",   action: "openDailyModal()", sub: "POP du jour" },
   { icon: "🦉", label: "Académie",      action: "openAcademy()", sub: "Apprendre pas à pas" },
   { icon: "📚", label: "Lexique",       action: "openLexique()", sub: "Les mots des grosses lettres" },
@@ -55,15 +55,7 @@ function openFromMenu(id, alreadyClosed) {
 
 // ── AMIS : voir friends.js ──
 
-// ── SUCCÈS (contenu complet à la livraison suivante) ──
-function renderAchievements() {
-  document.getElementById("achievements-content").innerHTML = `
-    <div class="soon-box">
-      <div class="soon-emoji">🏆</div>
-      <p><strong>Les succès arrivent très bientôt.</strong></p>
-      <p>Figures, super bonus, séries de jours, vocabulaire, POP du jour et duels : chaque exploit sera récompensé.</p>
-    </div>`;
-}
+// ── SUCCÈS : voir achievements.js ──
 
 // ── PARAMÈTRES ──
 function renderSettings() {
