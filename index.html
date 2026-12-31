@@ -345,10 +345,10 @@
 
 <!-- MODAL SUCCÈS (livraison suivante) -->
 <div class="modal-overlay hidden" id="modal-achievements">
-  <div class="modal-sheet" style="position:relative;">
+  <div class="modal-sheet" style="position:relative;max-height:90vh;overflow-y:auto;">
     <div class="modal-handle"></div>
     <button class="modal-close" onclick="closeModal('modal-achievements')">✕</button>
-    <div class="modal-title">Succès</div>
+    <div class="modal-title"><span class="emo">🏆</span> Succès</div>
     <div id="achievements-content"></div>
   </div>
 </div>
@@ -501,6 +501,7 @@
 <script src="js/friends.js"></script>
 <script src="js/duel.js"></script>
 <script src="js/academy.js"></script>
+<script src="js/achievements.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>
