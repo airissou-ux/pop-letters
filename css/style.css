@@ -978,3 +978,5 @@ body.calm .bonus-badge{animation:none !important;transform:translate(-50%,-50%);
 @keyframes tutoInPrev{from{opacity:0;transform:translateX(-28px);}to{opacity:1;transform:none;}}
 .tuto-step.slide-next{animation:tutoInNext .25s ease-out;}
 .tuto-step.slide-prev{animation:tutoInPrev .25s ease-out;}
+/* Règles : de l'air entre le texte et les points de pagination */
+#tutorial .tuto-dots{margin-top:20px;}
